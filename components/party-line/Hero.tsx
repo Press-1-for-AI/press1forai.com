@@ -4,8 +4,9 @@ import { play } from "@/lib/sounds";
 import { BG, INK, IRIS, LIME, PINK, SUN, box } from "./constants";
 
 const STATS: { n: string; l: string; c: string }[] = [
-  // OWNER: confirm this number. The app cards below show 1 live + 1 beta.
-  { n: "[n]", l: "apps shipped", c: PINK },
+  // Was "3 apps shipped"; the cards show 1 live + 1 beta. "5" is the
+  // number of app cards below. OWNER: put back a shipped count once confirmed.
+  { n: "5", l: "apps in the lineup", c: PINK },
   { n: "0", l: "dark patterns", c: LIME },
   { n: "∞", l: "vibes", c: IRIS },
   { n: "24/7", l: "mild paranoia", c: SUN },
@@ -193,7 +194,7 @@ export default function Hero() {
         style={{
           marginTop: 80,
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))",
           gap: 16,
           position: "relative",
         }}

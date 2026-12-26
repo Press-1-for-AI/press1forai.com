@@ -17,9 +17,12 @@ export default function PartyLine() {
         fontFamily: "inherit",
       }}
     >
+      <a className="d2-skip" href="#main">
+        skip to content
+      </a>
       <Nav />
       {/* One "main" area so screen-reader users can jump past the menu. */}
-      <main>
+      <main id="main" tabIndex={-1} style={{ outline: "none" }}>
         <Hero />
         <Marquee />
         <AppsSection />

@@ -18,8 +18,11 @@ export default function Nav() {
         zIndex: 40,
         background: BG,
         borderBottom: `2px solid ${INK}`,
-        padding: "16px 32px",
+        // Narrower side padding and wrapping so the menu fits 320 px phones.
+        padding: "16px clamp(16px, 5vw, 32px)",
         display: "flex",
+        flexWrap: "wrap",
+        gap: 12,
         alignItems: "center",
         justifyContent: "space-between",
       }}

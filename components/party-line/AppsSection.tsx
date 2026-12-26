@@ -33,7 +33,9 @@ const APPS: App[] = [
       "a game that teaches your team how NOT to get tricked by sneaky prompts. it's more fun than it sounds.",
     color: IRIS,
     num: "02",
-    bullets: ["100+ puzzles", "multiplayer mode", "real certs"],
+    // Was "100+ puzzles", "multiplayer mode", "real certs": not shown
+    // anywhere yet. OWNER: restore any of them once there is proof.
+    bullets: ["spot sneaky prompts", "made for teams", "learn by playing"],
     status: "beta",
   },
   {
@@ -181,7 +183,7 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
       </ul>
       <button
         type="button"
-        aria-label={`${a.status === "pre-alpha" ? "join the waitlist" : "get updates"} for ${a.name}`}
+        aria-label={a.status === "pre-alpha" ? `join the waitlist for ${a.name}` : `ask about ${a.name}`}
         onClick={(e) => {
           e.stopPropagation();
           play("chime");
@@ -203,7 +205,7 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
           fontFamily: "inherit",
         }}
       >
-        {a.status === "pre-alpha" ? "join the waitlist →" : "get updates →"}
+        {a.status === "pre-alpha" ? "join the waitlist →" : "ask about it →"}
       </button>
     </div>
   );
@@ -249,7 +251,7 @@ export default function AppsSection() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))",
             gap: 24,
           }}
         >
@@ -288,7 +290,7 @@ export default function AppsSection() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))",
             gap: 20,
           }}
         >
