@@ -1,6 +1,7 @@
 "use client";
 
 import { play } from "@/lib/sounds";
+import { jumpTo } from "./jump";
 import { BG, INK, IRIS, LIME, PINK, SUN, box } from "./constants";
 
 const STATS: { n: string; l: string; c: string }[] = [
@@ -122,7 +123,9 @@ export default function Hero() {
           position: "relative",
         }}
       >
-        We build software that thinks faster than your group chat, and a
+        We make small AI apps: a privacy tool, a prompt-injection training
+        game, and three more on the way. We build software that thinks faster
+        than your group chat, and a
         security layer that&apos;s smarter than your crypto-bro cousin. Also:
         you&apos;re probably missing out. Just saying.
       </p>
@@ -136,16 +139,16 @@ export default function Hero() {
           position: "relative",
         }}
       >
-        <button
-          type="button"
-          onClick={() => {
+        <a
+          href="#d2-apps"
+          onClick={(e) => {
             play("boom");
-            document
-              .getElementById("d2-apps")
-              ?.scrollIntoView({ behavior: "smooth" });
+            jumpTo(e, "d2-apps");
           }}
           style={{
             ...box(PINK),
+            display: "inline-block",
+            textDecoration: "none",
             color: INK,
             padding: "18px 32px",
             fontWeight: 700,
@@ -165,16 +168,16 @@ export default function Hero() {
           }}
         >
           → show me the goods
-        </button>
-        <button
-          type="button"
-          onClick={() => {
+        </a>
+        <a
+          href="#d2-call"
+          onClick={(e) => {
             play("click");
-            document
-              .getElementById("d2-call")
-              ?.scrollIntoView({ behavior: "smooth" });
+            jumpTo(e, "d2-call");
           }}
           style={{
+            display: "inline-block",
+            textDecoration: "none",
             background: LIME,
             border: `2px solid ${INK}`,
             color: BG,
@@ -187,7 +190,7 @@ export default function Hero() {
           }}
         >
           get in touch ⚡
-        </button>
+        </a>
       </div>
 
       <div

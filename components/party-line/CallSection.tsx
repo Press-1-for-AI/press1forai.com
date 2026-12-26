@@ -7,7 +7,9 @@ export default function CallSection() {
   return (
     <section
       id="d2-call"
+      tabIndex={-1}
       style={{
+        outline: "none",
         padding: "100px 32px",
         background: SUN,
         color: BG,
@@ -108,7 +110,8 @@ export default function CallSection() {
             formspree
           </a>
           . we don&apos;t share it, sell it, or train AI on it — and we&apos;ll
-          forget you the moment you ask.
+          forget you the moment you ask (just send a message through this
+          form).
         </p>
       </div>
     </section>

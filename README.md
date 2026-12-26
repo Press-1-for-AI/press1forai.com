@@ -26,6 +26,17 @@ npm run build
 npm start        # serves .next/ via Node
 ```
 
+## Smoke test
+
+A click-through check of the home page (every button, keyboard focus, small
+phones, and the form with Formspree intercepted so nothing is sent):
+
+```sh
+npm i --no-save playwright && npx playwright install chromium
+npm run build && npm start        # terminal 1
+npm run test:smoke                # terminal 2 (or: node scripts/smoke-test.mjs https://press1forai.com/ --no-form)
+```
+
 ## Hosting — Hostinger Node.js
 
 Served from [Hostinger](https://hostinger.com) via their GitHub

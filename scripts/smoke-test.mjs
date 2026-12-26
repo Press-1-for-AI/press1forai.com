@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+// Click-through smoke test for the home page. Catches dead buttons, a hidden
+// focus ring, sideways scroll on small phones and a broken form.
+//
+//   npm i --no-save playwright && npx playwright install chromium
+//   npm run build && npm start            # in another terminal (port 3000)
+//   npm run test:smoke                    # or: node scripts/smoke-test.mjs URL [--no-form]
+//
+// The form check intercepts Formspree, so nothing is ever sent.
+// Use --no-form against the live site if you only want the click-through.
+// Exit code 0 = all pass, 1 = a check failed.
+const url = process.argv.find((a) => /^https?:\/\//.test(a)) || "http://127.0.0.1:3000/";
+const withForm = !process.argv.includes("--no-form");
+
+let chromium;
+try {
+  ({ chromium } = await import("playwright"));
+} catch {
+  console.error("Playwright is not installed: npm i --no-save playwright && npx playwright install chromium");
+  process.exit(2);
+}
+
+let fails = 0;
+const ok = (cond, msg) => {
+  console.log(`${cond ? "PASS" : "FAIL"} ${msg}`);
+  if (!cond) fails++;
+};
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+let mp3 = 0;
+page.on("request", (r) => r.url().endsWith(".mp3") && mp3++);
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+await page.goto(url, { waitUntil: "networkidle" });
+
+// 1. Every call to action is a real link to a section that exists, and
+//    clicking it brings that section into view and moves focus into it.
+const ctas = await page.$$eval("main a[href^='#']", (as) =>
+  as.map((a) => ({ text: a.innerText.trim(), href: a.getAttribute("href") })),
+);
+ok(ctas.length >= 7, `${ctas.length} in-page links in <main> (expected 7: 2 hero + 5 app cards)`);
+for (const [i, c] of ctas.entries()) {
+  const exists = await page.$(c.href);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator("main a[href^='#']").nth(i).click();
+  // Smooth scrolling takes a moment: wait up to 4 s for the section to arrive.
+  const landed = await page
+    .waitForFunction((sel) => {
+      const t = document.querySelector(sel);
+      if (!t) return false;
+      const r = t.getBoundingClientRect();
+      return r.top < innerHeight && r.bottom > 0 && t.contains(document.activeElement);
+    }, c.href, { timeout: 4000 })
+    .then(() => true, () => false);
+  ok(!!exists && landed, `"${c.text}" -> ${c.href} (in view, focus moved)`);
+}
+
+// 2. Sound starts off and the music file is not downloaded.
+const soundLabel = await page.$eval("button[aria-label^='Turn sound']", (b) => b.innerText);
+ok(/sound off/i.test(soundLabel), "sound is off for a new visitor");
+ok(mp3 === 0, `music file not fetched while muted (${mp3} requests)`);
+ok(errors.length === 0, `no page errors (${errors.length})`);
+
+// 3. Keyboard: skip link first, then a visible ring on every control.
+await page.goto(url, { waitUntil: "networkidle" });
+await page.keyboard.press("Tab");
+ok(/skip to content/i.test(await page.evaluate(() => document.activeElement.innerText)), "first Tab = skip link");
+let missing = [];
+for (let i = 0; i < 40; i++) {
+  await page.keyboard.press("Tab");
+  const f = await page.evaluate(() => {
+    const e = document.activeElement;
+    if (!e || e === document.body) return null;
+    const cs = getComputedStyle(e);
+    return { name: (e.innerText || e.getAttribute("aria-label") || e.tagName).slice(0, 30), ring: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2 };
+  });
+  if (f && !f.ring) missing.push(f.name);
+}
+ok(missing.length === 0, `focus ring on every tabbed control ${missing.length ? JSON.stringify(missing) : ""}`);
+
+// 4. No sideways scroll at 320 px (small phones) or 640 px (200% zoom).
+for (const w of [320, 640]) {
+  await page.setViewportSize({ width: w, height: 640 });
+  await page.goto(url, { waitUntil: "networkidle" });
+  const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+  ok(sw <= w, `no sideways scroll at ${w}px (scrollWidth ${sw})`);
+}
+
+// 5. Form: success and error messages, Formspree intercepted.
+if (withForm) {
+  for (const [status, expect] of [[200, /Got it/], [500, /Couldn't send/]]) {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    let hit = false;
+    await p.route("https://formspree.io/**", (r) => {
+      hit = true;
+      r.fulfill({ status, contentType: "application/json", body: "{}" });
+    });
+    await p.goto(url, { waitUntil: "networkidle" });
+    await p.click("#d2-call button:has-text('The Button Game')");
+    await p.fill("#d2-call input[type=email]", "test@example.com");
+    await p.click("#d2-call button[type=submit]");
+    await p.waitForTimeout(800);
+    const text = await p.$eval("#d2-call", (s) => s.innerText);
+    ok(hit && expect.test(text), `form with a mocked ${status} shows ${expect}`);
+    await p.close();
+  }
+}
+
+await browser.close();
+console.log(fails ? `${fails} FAILED` : "ALL PASS");
+process.exit(fails ? 1 : 0);

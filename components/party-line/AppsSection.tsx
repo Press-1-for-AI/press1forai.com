@@ -1,6 +1,7 @@
 "use client";
 
 import { play } from "@/lib/sounds";
+import { jumpTo } from "./jump";
 import { BG, CYAN, INK, IRIS, LIME, PINK, SUN } from "./constants";
 
 type Status = "live" | "beta" | "pre-alpha";
@@ -35,7 +36,7 @@ const APPS: App[] = [
     num: "02",
     // Was "100+ puzzles", "multiplayer mode", "real certs": not shown
     // anywhere yet. OWNER: restore any of them once there is proof.
-    bullets: ["spot sneaky prompts", "made for teams", "learn by playing"],
+    bullets: ["spot sneaky prompts", "learn by playing"],
     status: "beta",
   },
   {
@@ -181,19 +182,19 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        aria-label={a.status === "pre-alpha" ? `join the waitlist for ${a.name}` : `ask about ${a.name}`}
+      {/* Until each app has its own page, this goes to the contact form. */}
+      <a
+        href="#d2-call"
         onClick={(e) => {
           e.stopPropagation();
           play("chime");
-          // Until each app has its own page, send people to the sign-up form.
-          document
-            .getElementById("d2-call")
-            ?.scrollIntoView({ behavior: "smooth" });
+          jumpTo(e, "d2-call");
         }}
         style={{
           marginTop: 20,
+          display: "block",
+          textAlign: "center",
+          textDecoration: "none",
           width: "100%",
           background: a.color,
           border: `2px solid ${INK}`,
@@ -205,8 +206,8 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
           fontFamily: "inherit",
         }}
       >
-        {a.status === "pre-alpha" ? "join the waitlist →" : "ask about it →"}
-      </button>
+        ask about {a.name} →
+      </a>
     </div>
   );
 }
@@ -215,7 +216,9 @@ export default function AppsSection() {
   return (
     <section
       id="d2-apps"
+      tabIndex={-1}
       style={{
+        outline: "none",
         padding: "100px 32px",
         background: INK,
         color: BG,
