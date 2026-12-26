@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { BG, INK, LIME } from "@/components/party-line/constants";
+import { PRIVACY_COMPLETE, PRIVACY_FACTS as F } from "./facts";
 
 // Short privacy page. Every line states what the code does today or repeats a
-// promise the home page already makes. The [bracketed] parts are facts only
-// the owner can give. Until they are filled in (and the owner, or a lawyer if
-// he wants one, has read the page) it stays out of search: noindex here and
-// left out of sitemap.ts. OWNER: fill the brackets, then set index: true and
-// add /privacy back to sitemap.ts. The smoke test checks this pairing.
+// promise the home page already makes. The facts only the owner can give
+// (date, legal name, privacy email, how long messages are kept) are in
+// facts.ts; until all four are filled, those lines are left out and the page
+// stays out of search (noindex here, left out of sitemap.ts).
 export const metadata: Metadata = {
   title: "Privacy — Press 1 for AI",
   description: "What the Press 1 for AI website collects and how to ask us to delete it.",
   alternates: { canonical: "/privacy" },
-  robots: { index: false, follow: true },
+  robots: { index: PRIVACY_COMPLETE, follow: true },
 };
 
 const h2 = { fontSize: 24, margin: "40px 0 8px" } as const;
@@ -27,12 +27,12 @@ export default function Privacy() {
         ← press 1 for ai
       </a>
       <h1 style={{ fontSize: "clamp(40px, 8vw, 72px)", margin: "24px 0 8px" }}>privacy</h1>
-      <p style={p}>Last updated: [date the owner approves this page]</p>
+      {F.updated && <p style={p}>Last updated: {F.updated}</p>}
 
       <h2 style={h2}>who we are</h2>
       <p style={p}>
-        Press 1 for AI is run by [legal name of the business]. To reach us about privacy, use the
-        contact form on the home page or write to [privacy contact email].
+        {F.legalName ? `Press 1 for AI is run by ${F.legalName}. ` : ""}To reach us about privacy,
+        use the contact form on the home page{F.email ? ` or write to ${F.email}` : ""}.
       </p>
 
       <h2 style={h2}>what the contact form sends</h2>
@@ -51,8 +51,8 @@ export default function Privacy() {
       </p>
       <p style={p}>
         We use it to reply to you. Apart from Formspree, which delivers it to us, we don&apos;t
-        share it. We don&apos;t sell it or train AI on it. We keep messages for [how long the
-        owner keeps messages], then delete them.
+        share it. We don&apos;t sell it or train AI on it.
+        {F.retention && ` We keep messages for ${F.retention}, then delete them.`}
       </p>
 
       <h2 style={h2}>what stays in your browser</h2>
@@ -65,7 +65,7 @@ export default function Privacy() {
 
       <h2 style={h2}>deleting your message</h2>
       <p style={p}>
-        Send a message through the form on the home page, or write to [privacy contact email],
+        Send a message through the form on the home page{F.email ? `, or write to ${F.email},` : ""}{" "}
         saying you want your details deleted, and we will delete them.
       </p>
     </main>

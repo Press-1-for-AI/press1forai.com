@@ -33,6 +33,7 @@ page.on("request", (r) => r.url().endsWith(".mp3") && mp3++);
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(url, { waitUntil: "networkidle" });
+const loadedAt = Date.now();
 
 // 1. Every call to action is a real link to a section that exists, and
 //    clicking it brings that section into view and moves focus into it.
@@ -65,7 +66,7 @@ for (const [i, c] of ctas.entries()) {
 //     that claim with proof.
 {
   const html = await page.content();
-  const back = ["security layer", "dossier", "3 apps shipped", "100+ puzzles", "multiplayer mode", "real certs"].filter((t) => html.toLowerCase().includes(t));
+  const back = ["security layer", "dossier", "3 apps shipped", "100+ puzzles", "multiplayer mode", "real certs", "get on the list", "waitlist", "get paid"].filter((t) => html.toLowerCase().includes(t));
   ok(back.length === 0, `removed claims are not on the page or in its tags ${back.length ? JSON.stringify(back) : ""}`);
 }
 
@@ -86,17 +87,28 @@ for (const [i, c] of ctas.entries()) {
   ok(badges.length > 0 && hero.includes(`>${want}<`), `hero count ${want} matches the card badges`);
 }
 
-// 1d. The privacy page stays out of search while it still has [brackets].
+// 1d. The privacy page never shows a [blank], and while the owner facts are
+//     missing (noindex) it is also out of the sitemap.
 {
-  const res = await fetch(new URL("/privacy", url));
-  const body = res.ok ? await res.text() : "";
+  const p = await browser.newPage();
+  const res = await p.goto(new URL("/privacy", url).href).catch(() => null);
+  const text = res && res.ok() ? await p.innerText("main") : "";
+  const blank = /[\[\]]/.test(text);
+  const noindex = (await p.$$eval('meta[name="robots"]', (m) => m.map((e) => e.content).join())).includes("noindex");
   const map = await fetch(new URL("/sitemap.xml", url)).then((r) => r.text(), () => "");
-  const draft = /\[[a-z][^\]]*\]/i.test(body.replace(/<[^>]+>/g, " "));
-  const noindex = /<meta name="robots" content="[^"]*noindex/.test(body);
-  ok(res.ok && (!draft || (noindex && !map.includes("/privacy"))),
-    !res.ok ? `privacy page loads (status ${res.status})`
-      : draft ? "privacy page has [brackets], so it is noindex and out of the sitemap"
-      : "privacy page is complete");
+  ok(!!text && !blank, `privacy page loads and shows no [blank] ${res ? res.status() : "(no response)"}`);
+  ok(noindex !== map.includes("/privacy"),
+    noindex ? "privacy page is noindex (owner facts missing) and out of the sitemap" : "privacy page is indexable and in the sitemap");
+  await p.close();
+}
+
+// 1e. Hero shapes stop moving within 6 seconds (WCAG 2.2.2).
+{
+  await page.waitForTimeout(Math.max(0, 6000 - (Date.now() - loadedAt)));
+  const moving = await page.evaluate(() =>
+    document.getAnimations().filter((a) => a.effect?.target?.classList?.contains("d2-shape") && a.playState === "running").length);
+  const shapes = await page.$$eval(".d2-shape", (e) => e.length);
+  ok(shapes > 0 && moving === 0, `hero shapes are still after 6 s (${shapes} shapes, ${moving} moving)`);
 }
 
 // 2. Sound starts off and the music file is not downloaded.
