@@ -37,6 +37,8 @@ npm run build && npm start        # terminal 1
 npm run test:smoke                # terminal 2 (or: node scripts/smoke-test.mjs https://press1forai.com/ --no-form)
 ```
 
+Deploy checks and rollback steps: see `RUNBOOK.md`.
+
 ## Hosting — Hostinger Node.js
 
 Served from [Hostinger](https://hostinger.com) via their GitHub
