@@ -20,7 +20,9 @@ export default function BackgroundMusic() {
     // hardened policies still require a user gesture even for muted media —
     // fall back to starting on first click.
     let gestureCleanup: (() => void) | null = null;
-    audio.play().catch(() => {
+    // Sound is off by default: don't fetch or start the 2.6 MB track until the
+    // visitor turns sound on (the subscription below starts it then).
+    if (!isMuted()) audio.play().catch(() => {
       const onGesture = () => {
         audio.play().catch(() => {});
         gestureCleanup?.();
@@ -53,7 +55,7 @@ export default function BackgroundMusic() {
     <audio
       ref={audioRef}
       src={SRC}
-      preload="metadata"
+      preload="none"
       loop
       // Render muted on the server so SSR markup matches the initial client
       // state; the effect syncs to the persisted preference after hydration.

@@ -33,9 +33,11 @@ const DTMF: Record<DtmfKey, [number, number]> = {
 };
 
 let ctx: AudioContext | null = null;
+// Sound starts OFF for new visitors (no surprise music in an office or on a
+// phone). The toggle turns it on and the choice is remembered.
 let muted =
-  typeof window !== "undefined" &&
-  window.localStorage.getItem("p1-muted") === "true";
+  typeof window === "undefined" ||
+  window.localStorage.getItem("p1-muted") !== "false";
 let unlocked = false;
 const muteListeners = new Set<(muted: boolean) => void>();
 
