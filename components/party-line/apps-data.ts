@@ -54,12 +54,16 @@ export const APPS: App[] = [
   },
   {
     name: "Mineme",
-    sub: "monetize your own data · coming soon",
+    sub: "your data, your call · coming soon",
+    // Was "pick exactly what you'll expose for AI training — and get paid for
+    // it. your data, your call, your cut." with bullets "granular consent",
+    // "pay-per-expose", "walk away anytime": features of an app that is not
+    // built yet, written as if they exist. OWNER: restore once it is real.
     blurb:
-      "pick exactly what you'll expose for AI training — and get paid for it. your data, your call, your cut.",
+      "the idea: you choose what you'd share for AI training, and you get a cut if you do. not built yet. ask us about it.",
     color: LIME,
     num: "04",
-    bullets: ["granular consent", "pay-per-expose", "walk away anytime"],
+    bullets: ["choose what you share", "a cut for your data", "not built yet"],
     status: "pre-alpha",
   },
   {

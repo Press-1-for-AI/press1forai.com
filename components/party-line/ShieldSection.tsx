@@ -13,12 +13,16 @@ const CARDS: { t: string; c: string; d: string }[] = [
   {
     t: "monetize your own data",
     c: LIME,
-    d: "mineme (coming soon) lets you pick exactly what you'll expose for AI training — and get paid for it. your data, your call, your cut.",
+    // Was "lets you pick exactly what you'll expose for AI training — and get
+    // paid for it. your data, your call, your cut." (written as if built).
+    d: "mineme (coming soon, not built yet) is our plan for letting you choose what you'd share for AI training, and get a cut if you do.",
   },
   {
     t: "consent, on your terms",
     c: IRIS,
-    d: 'granular toggles for what leaves your device and what stays. no dark patterns, no shady defaults, no "agree to continue."',
+    // Was "granular toggles for what leaves your device and what stays."
+    // (a feature that does not exist yet).
+    d: 'what we design for: clear choices about what leaves your device and what stays. no dark patterns, no shady defaults, no "agree to continue."',
   },
   {
     t: "always, opt-in",
@@ -78,7 +82,7 @@ export default function ShieldSection() {
         }}
       >
         big tech&apos;s been eating it for free. we think you should either keep
-        it, or get paid for it — your choice. here&apos;s how we tilt the table
+        it, or get a cut when you share it — your choice. here&apos;s how we tilt the table
         back.
       </p>
       <div
