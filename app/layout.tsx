@@ -13,8 +13,10 @@ const spaceGrotesk = Space_Grotesk({
 
 const SITE_URL = "https://press1forai.com";
 const TITLE = "Press 1 for AI — AI that's actually fun.";
+// Was "...and a security layer that's smarter than your crypto-bro cousin."
+// (an unproven security claim). OWNER: restore only with proof.
 const DESCRIPTION =
-  "We build software that thinks faster than your group chat, and a security layer that's smarter than your crypto-bro cousin. Anonyme, The Button Game, Stockit, Mineme, Tiny Limp.";
+  "We make small AI apps: a privacy tool, a prompt-injection training game, and three more on the way. Anonyme, The Button Game, Stockit, Mineme, Tiny Limp.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

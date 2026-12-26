@@ -60,6 +60,15 @@ for (const [i, c] of ctas.entries()) {
   ok(!!exists && landed, `"${c.text}" -> ${c.href} (in view, focus moved)`);
 }
 
+// 1a. Claims removed for lack of proof stay out of the page, including the
+//     search and link-preview tags. OWNER: delete a line here when you restore
+//     that claim with proof.
+{
+  const html = await page.content();
+  const back = ["security layer", "dossier", "3 apps shipped", "100+ puzzles", "multiplayer mode", "real certs"].filter((t) => html.toLowerCase().includes(t));
+  ok(back.length === 0, `removed claims are not on the page or in its tags ${back.length ? JSON.stringify(back) : ""}`);
+}
+
 // 1b. The privacy page is linked from the footer and loads.
 {
   const href = await page.getAttribute("footer a[href='/privacy']", "href").catch(() => null);

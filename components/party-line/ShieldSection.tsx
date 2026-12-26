@@ -1,10 +1,14 @@
 import { BG, INK, IRIS, LIME, PINK, SUN, box } from "./constants";
 
 const CARDS: { t: string; c: string; d: string }[] = [
+  // Was t: "confuse the algorithm", d: "anonyme feeds big tech just enough
+  // noise to blur who you really are. you stay you; their dossier gets
+  // amnesia." (an efficacy claim with no proof on the site). OWNER: restore
+  // once you can show what Anonyme does.
   {
-    t: "confuse the algorithm",
+    t: "privacy, first",
     c: PINK,
-    d: "anonyme feeds big tech just enough noise to blur who you really are. you stay you; their dossier gets amnesia.",
+    d: "anonyme is our privacy tool for people who are tired of big tech building a file on them. ask us what it does today.",
   },
   {
     t: "monetize your own data",
