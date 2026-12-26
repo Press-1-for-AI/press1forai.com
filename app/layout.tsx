@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: TITLE,
   description: DESCRIPTION,
-  // One home address for search engines (www.press1forai.com also answers).
+  // One main URL for search engines (www.press1forai.com also answers).
   alternates: { canonical: "/" },
   // Link previews in chats and social apps.
   openGraph: {
