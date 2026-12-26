@@ -18,6 +18,12 @@ export default function Footer() {
       <span style={{ fontSize: 14, fontWeight: 700 }}>
         © 2026 press 1 for ai · all rights unreserved
       </span>
+      <a
+        href="/privacy"
+        style={{ fontSize: 14, fontWeight: 700, color: INK, padding: "4px 0" }}
+      >
+        privacy
+      </a>
       <span style={{ fontSize: 14, fontWeight: 700 }}>
         made with caffeine + mild paranoia ★
       </span>

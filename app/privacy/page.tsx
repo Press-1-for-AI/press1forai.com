@@ -38,12 +38,17 @@ export default function Privacy() {
         </a>
         .
       </p>
-      <p style={p}>We use it to reply to you. We don&apos;t share it, sell it, or train AI on it.</p>
+      <p style={p}>
+        We use it to reply to you. Apart from Formspree, which delivers it to us, we don&apos;t
+        share it. We don&apos;t sell it or train AI on it.
+      </p>
 
       <h2 style={h2}>what stays in your browser</h2>
       <p style={p}>
         One setting: whether you turned the sound on or off. It is saved in your browser&apos;s
-        local storage and never sent to us. The site sets no cookies and has no visitor tracking.
+        local storage and never sent to us. The site sets no cookies and uses no analytics. Like
+        most websites, our web host and Formspree may keep standard server logs (such as IP
+        addresses).
       </p>
 
       <h2 style={h2}>deleting your message</h2>

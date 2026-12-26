@@ -60,6 +60,13 @@ for (const [i, c] of ctas.entries()) {
   ok(!!exists && landed, `"${c.text}" -> ${c.href} (in view, focus moved)`);
 }
 
+// 1b. The privacy page is linked from the footer and loads.
+{
+  const href = await page.getAttribute("footer a[href='/privacy']", "href").catch(() => null);
+  const res = href ? await fetch(new URL(href, url)) : null;
+  ok(!!res && res.status === 200, "footer links to /privacy and it loads");
+}
+
 // 2. Sound starts off and the music file is not downloaded.
 const soundLabel = await page.$eval("button[aria-label*='turn sound']", (b) => b.innerText);
 ok(/sound off/i.test(soundLabel), "sound is off for a new visitor");
