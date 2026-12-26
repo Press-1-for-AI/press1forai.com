@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Space_Grotesk } from "next/font/google";
 import AudioToggle from "@/components/AudioToggle";
 import BackgroundMusic from "@/components/BackgroundMusic";
+import { APPS, COUNTS, countWord } from "@/components/party-line/apps-data";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -15,8 +16,8 @@ const SITE_URL = "https://press1forai.com";
 const TITLE = "Press 1 for AI — AI that's actually fun.";
 // Was "...and a security layer that's smarter than your crypto-bro cousin."
 // (an unproven security claim). OWNER: restore only with proof.
-const DESCRIPTION =
-  "We make small AI apps: a privacy tool, a prompt-injection training game, and three more on the way. Anonyme, The Button Game, Stockit, Mineme, Tiny Limp.";
+// The count comes from the app list, so it matches the cards.
+const DESCRIPTION = `We make small AI apps: a privacy tool, a prompt-injection training game, and ${countWord(COUNTS.soon)} more on the way. ${APPS.map((a) => a.name).join(", ")}.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

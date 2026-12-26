@@ -3,11 +3,13 @@
 import { play } from "@/lib/sounds";
 import { jumpTo } from "./jump";
 import { BG, INK, IRIS, LIME, PINK, SUN, box } from "./constants";
+import { COUNTS, countWord } from "./apps-data";
 
 const STATS: { n: string; l: string; c: string }[] = [
-  // Was "3 apps shipped"; the cards show 1 live + 1 beta + 3 coming soon.
-  // OWNER: put back a shipped count once confirmed.
-  { n: "1·1·3", l: "live · beta · coming soon", c: PINK },
+  // Was "3 apps shipped". Counted from the app list (apps-data.ts), so it
+  // always matches the badges on the cards. OWNER: put back a shipped count
+  // once confirmed.
+  { n: `${COUNTS.live}·${COUNTS.beta}·${COUNTS.soon}`, l: "live · beta · coming soon", c: PINK },
   { n: "0", l: "dark patterns", c: LIME },
   { n: "∞", l: "vibes", c: IRIS },
   { n: "24/7", l: "mild paranoia", c: SUN },
@@ -124,7 +126,7 @@ export default function Hero() {
         }}
       >
         We make small AI apps: a privacy tool, a prompt-injection training
-        game, and three more on the way. We build software that thinks faster
+        game, and {countWord(COUNTS.soon)} more on the way. We build software that thinks faster
         than your group chat. Also:
         you&apos;re probably missing out. Just saying.
       </p>

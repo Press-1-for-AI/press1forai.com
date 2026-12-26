@@ -76,8 +76,31 @@ for (const [i, c] of ctas.entries()) {
   ok(!!res && res.status === 200, "footer links to /privacy and it loads");
 }
 
+// 1c. The hero counts match the badges on the app cards.
+{
+  const badges = await page.$$eval("#d2-apps span, #d2-apps div", (els) =>
+    els.map((e) => e.textContent.trim()).filter((t) => /^● (LIVE|BETA|PRE-ALPHA)$/.test(t)));
+  const n = (s) => badges.filter((b) => b === `● ${s}`).length;
+  const want = `${n("LIVE")}·${n("BETA")}·${n("PRE-ALPHA")}`;
+  const hero = await page.content();
+  ok(badges.length > 0 && hero.includes(`>${want}<`), `hero count ${want} matches the card badges`);
+}
+
+// 1d. The privacy page stays out of search while it still has [brackets].
+{
+  const res = await fetch(new URL("/privacy", url));
+  const body = res.ok ? await res.text() : "";
+  const map = await fetch(new URL("/sitemap.xml", url)).then((r) => r.text(), () => "");
+  const draft = /\[[a-z][^\]]*\]/i.test(body.replace(/<[^>]+>/g, " "));
+  const noindex = /<meta name="robots" content="[^"]*noindex/.test(body);
+  ok(res.ok && (!draft || (noindex && !map.includes("/privacy"))),
+    !res.ok ? `privacy page loads (status ${res.status})`
+      : draft ? "privacy page has [brackets], so it is noindex and out of the sitemap"
+      : "privacy page is complete");
+}
+
 // 2. Sound starts off and the music file is not downloaded.
-const soundLabel = await page.$eval("button[aria-label*='turn sound']", (b) => b.innerText);
+const soundLabel = await page.$eval("button[aria-label*='turn sound']", (b) => b.innerText).catch(() => "(sound button not found)");
 ok(/sound off/i.test(soundLabel), "sound is off for a new visitor");
 ok(mp3 === 0, `music file not fetched while muted (${mp3} requests)`);
 ok(errors.length === 0, `no page errors (${errors.length})`);

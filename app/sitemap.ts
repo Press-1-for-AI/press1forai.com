@@ -4,6 +4,7 @@ import type { MetadataRoute } from "next";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: "https://press1forai.com/", changeFrequency: "monthly", priority: 1 },
-    { url: "https://press1forai.com/privacy", changeFrequency: "yearly", priority: 0.3 },
+    // /privacy goes back here once its [brackets] are filled and it is set
+    // to index: true (see app/privacy/page.tsx).
   ];
 }
