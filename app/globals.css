@@ -47,6 +47,18 @@ a:focus-visible {
   }
 }
 
+/* WCAG 2.2.2: moving content that lasts more than 5 seconds needs a pause
+   control. The hero shapes are decoration, so they move for under 5 seconds
+   and then rest (owner choice; revert this commit to keep them moving). */
+.d2-shape.d2-bob {
+  animation-iteration-count: 1;
+}
+.d2-shape.d2-spin-cw,
+.d2-shape.d2-spin-ccw {
+  animation-iteration-count: 0.4;
+  animation-fill-mode: forwards;
+}
+
 /* The floating sound button sits at the bottom of the screen. On phones, keep
    page content and any focused control clear of it (WCAG 2.4.11). */
 @media (max-width: 640px) {
