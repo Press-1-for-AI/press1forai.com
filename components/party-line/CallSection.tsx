@@ -78,7 +78,8 @@ export default function CallSection() {
               accent: PINK,
               border: INK,
               btnBg: PINK,
-              btnFg: INK,
+              // Dark text on pink: white was 3.4:1, dark is 5.6:1 (AA).
+              btnFg: BG,
               font: "inherit",
               radius: 0,
               labelCase: "lowercase",

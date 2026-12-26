@@ -4,7 +4,8 @@ import { play } from "@/lib/sounds";
 import { BG, INK, IRIS, LIME, PINK, SUN, box } from "./constants";
 
 const STATS: { n: string; l: string; c: string }[] = [
-  { n: "3", l: "apps shipped", c: PINK },
+  // OWNER: confirm this number. The app cards below show 1 live + 1 beta.
+  { n: "[n]", l: "apps shipped", c: PINK },
   { n: "0", l: "dark patterns", c: LIME },
   { n: "∞", l: "vibes", c: IRIS },
   { n: "24/7", l: "mild paranoia", c: SUN },
@@ -21,7 +22,7 @@ export default function Hero() {
     >
       <div
         aria-hidden
-        className="d2-spin-cw"
+        className="d2-spin-cw d2-shape"
         style={{
           position: "absolute",
           top: 80,
@@ -34,7 +35,7 @@ export default function Hero() {
       />
       <div
         aria-hidden
-        className="d2-bob"
+        className="d2-bob d2-shape"
         style={{
           position: "absolute",
           top: 120,
@@ -50,7 +51,7 @@ export default function Hero() {
       />
       <div
         aria-hidden
-        className="d2-spin-ccw"
+        className="d2-spin-ccw d2-shape"
         style={{
           position: "absolute",
           top: 40,
@@ -184,7 +185,7 @@ export default function Hero() {
             boxShadow: `8px 8px 0 ${INK}`,
           }}
         >
-          book a demo ⚡
+          get in touch ⚡
         </button>
       </div>
 

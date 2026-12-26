@@ -18,11 +18,14 @@ export default function PartyLine() {
       }}
     >
       <Nav />
-      <Hero />
-      <Marquee />
-      <AppsSection />
-      <ShieldSection />
-      <CallSection />
+      {/* One "main" area so screen-reader users can jump past the menu. */}
+      <main>
+        <Hero />
+        <Marquee />
+        <AppsSection />
+        <ShieldSection />
+        <CallSection />
+      </main>
       <Footer />
     </div>
   );

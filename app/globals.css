@@ -10,6 +10,24 @@ body {
   box-sizing: border-box;
 }
 
+/* Keyboard users must see where they are. Inputs set outline: none inline,
+   so this needs !important to win. */
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #ffffff !important;
+  outline-offset: 2px;
+}
+
+/* On phones the floating shapes sat under the headline (white text on
+   yellow). Fade them so the words stay readable. */
+@media (max-width: 640px) {
+  .d2-shape {
+    opacity: 0.3;
+  }
+}
+
 @keyframes d2-marq {
   0% {
     transform: translateX(0);

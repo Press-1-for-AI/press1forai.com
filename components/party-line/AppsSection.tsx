@@ -94,7 +94,6 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
         boxShadow: `10px 10px 0 ${a.color}`,
         padding: featured ? 36 : 24,
         transition: "transform 0.2s",
-        cursor: "pointer",
         display: "flex",
         flexDirection: "column",
       }}
@@ -123,7 +122,8 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
             fontSize: 10,
             fontWeight: 700,
             letterSpacing: "0.2em",
-            color: INK,
+            // Dark text: white on lime/yellow/pink was 1.2-3.4:1 (WCAG AA needs 4.5:1).
+            color: BG,
             background: STATUS_BG[a.status],
             padding: "3px 8px",
             border: `2px solid ${INK}`,
@@ -181,9 +181,14 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
       </ul>
       <button
         type="button"
+        aria-label={`${a.status === "pre-alpha" ? "join the waitlist" : "get updates"} for ${a.name}`}
         onClick={(e) => {
           e.stopPropagation();
           play("chime");
+          // Until each app has its own page, send people to the sign-up form.
+          document
+            .getElementById("d2-call")
+            ?.scrollIntoView({ behavior: "smooth" });
         }}
         style={{
           marginTop: 20,
@@ -198,7 +203,7 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
           fontFamily: "inherit",
         }}
       >
-        {a.status === "pre-alpha" ? "join waitlist →" : "try it →"}
+        {a.status === "pre-alpha" ? "join the waitlist →" : "get updates →"}
       </button>
     </div>
   );
@@ -266,7 +271,7 @@ export default function AppsSection() {
           <span
             style={{
               background: PINK,
-              color: INK,
+              color: BG,
               padding: "4px 12px",
               border: `2px solid ${INK}`,
               fontWeight: 700,

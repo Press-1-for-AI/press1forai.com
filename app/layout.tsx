@@ -11,10 +11,40 @@ const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
 });
 
+const SITE_URL = "https://press1forai.com";
+const TITLE = "Press 1 for AI — AI that's actually fun.";
+const DESCRIPTION =
+  "We build software that thinks faster than your group chat, and a security layer that's smarter than your crypto-bro cousin. Anonyme, The Button Game, Stockit, Mineme, Tiny Limp.";
+
 export const metadata: Metadata = {
-  title: "Press 1 for AI — AI that's actually fun.",
-  description:
-    "We build software that thinks faster than your group chat, and a security layer that's smarter than your crypto-bro cousin. Anonyme, The Button Game, Stockit, Mineme, Tiny Limp.",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  // One home address for search engines (www.press1forai.com also answers).
+  alternates: { canonical: "/" },
+  // Link previews in chats and social apps.
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Press 1 for AI",
+    title: TITLE,
+    description: DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+};
+
+// Basic company facts for search engines. Only facts already on the site.
+const ORG_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Press 1 for AI",
+  url: SITE_URL,
+  logo: `${SITE_URL}/apple-icon`,
 };
 
 export default function RootLayout({
@@ -25,6 +55,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={spaceGrotesk.variable}>
       <body className={spaceGrotesk.className}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_JSON_LD) }}
+        />
         {children}
         <BackgroundMusic />
         <AudioToggle theme="neon" position="bottom-right" />
