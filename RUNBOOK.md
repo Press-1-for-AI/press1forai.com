@@ -32,3 +32,27 @@ the deploy.
   the site manager.
 - Count form messages for the week (Formspree dashboard or the inbox they go
   to). None for a month is worth a look.
+
+## If a check itself stops running
+A scheduled check that silently stops (the machine is off, Playwright broke,
+the schedule was deleted) looks the same as "all fine". So:
+- Each daily and weekly check, as its last step after it passes, pings an
+  outside heartbeat monitor (a "dead-man's switch": it alerts when an expected
+  ping does not arrive on time). Daily check: expect a ping every 24 h, with
+  2 h grace. Weekly check: every 7 days, with 6 h grace.
+- The heartbeat alert goes to a channel that does not depend on the machine
+  that runs the checks.
+- Runner: [machine that runs the checks]. Alert channel: [where alerts go].
+  Heartbeat service: [service name].
+- Prove it once: pause the daily check for a day and confirm the alert
+  arrives. Write the date here: [date of test].
+
+## Search engine access
+On Dec 26, 2026, Hostinger's edge answered 403 to requests that used the
+Bingbot and Applebot user agents (Googlebot, DuckDuckBot and normal browsers
+got 200). That test came from one outside address, not from the crawlers'
+own addresses, so the real crawlers may or may not be blocked. Check Bing
+Webmaster Tools (URL inspection) after deploy, and ask Hostinger to allow
+verified search crawlers if it is blocked. Re-test after any Hostinger
+security setting change:
+`curl -s -o /dev/null -w '%{http_code}\n' -A 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)' https://press1forai.com/`
