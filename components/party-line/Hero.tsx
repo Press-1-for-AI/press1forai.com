@@ -5,9 +5,9 @@ import { jumpTo } from "./jump";
 import { BG, INK, IRIS, LIME, PINK, SUN, box } from "./constants";
 
 const STATS: { n: string; l: string; c: string }[] = [
-  // Was "3 apps shipped"; the cards show 1 live + 1 beta. "5" is the
-  // number of app cards below. OWNER: put back a shipped count once confirmed.
-  { n: "5", l: "apps in the lineup", c: PINK },
+  // Was "3 apps shipped"; the cards show 1 live + 1 beta + 3 coming soon.
+  // OWNER: put back a shipped count once confirmed.
+  { n: "1·1·3", l: "live · beta · coming soon", c: PINK },
   { n: "0", l: "dark patterns", c: LIME },
   { n: "∞", l: "vibes", c: IRIS },
   { n: "24/7", l: "mild paranoia", c: SUN },
@@ -125,8 +125,7 @@ export default function Hero() {
       >
         We make small AI apps: a privacy tool, a prompt-injection training
         game, and three more on the way. We build software that thinks faster
-        than your group chat, and a
-        security layer that&apos;s smarter than your crypto-bro cousin. Also:
+        than your group chat. Also:
         you&apos;re probably missing out. Just saying.
       </p>
 

@@ -2,5 +2,8 @@ import type { MetadataRoute } from "next";
 
 // Served at /sitemap.xml. The site is one page today; add new pages here.
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: "https://press1forai.com/", changeFrequency: "monthly", priority: 1 }];
+  return [
+    { url: "https://press1forai.com/", changeFrequency: "monthly", priority: 1 },
+    { url: "https://press1forai.com/privacy", changeFrequency: "yearly", priority: 0.3 },
+  ];
 }

@@ -113,7 +113,11 @@ export default function CallSection() {
           </a>
           . we don&apos;t share it, sell it, or train AI on it — and we&apos;ll
           forget you the moment you ask (just send a message through this
-          form).
+          form). details:{" "}
+          <a href="/privacy" style={{ color: BG, textDecoration: "underline" }}>
+            privacy
+          </a>
+          .
         </p>
       </div>
     </section>

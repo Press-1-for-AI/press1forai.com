@@ -39,7 +39,11 @@ await page.goto(url, { waitUntil: "networkidle" });
 const ctas = await page.$$eval("main a[href^='#']", (as) =>
   as.map((a) => ({ text: a.innerText.trim(), href: a.getAttribute("href") })),
 );
-ok(ctas.length >= 7, `${ctas.length} in-page links in <main> (expected 7: 2 hero + 5 app cards)`);
+// Required links, not exact counts, so new cards or copy changes don't break it.
+const cards = await page.$$eval("#d2-apps h3", (hs) => hs.map((h) => h.innerText.trim()));
+const askLinks = ctas.filter((c) => c.href === "#d2-call").map((c) => c.text);
+ok(ctas.some((c) => c.href === "#d2-apps") && ctas.some((c) => c.href === "#d2-call"), "hero links to the apps and to the contact form");
+ok(cards.length > 0 && cards.every((n) => askLinks.some((t) => t.includes(n))), `every app card (${cards.length}) has a link to the contact form`);
 for (const [i, c] of ctas.entries()) {
   const exists = await page.$(c.href);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -57,7 +61,7 @@ for (const [i, c] of ctas.entries()) {
 }
 
 // 2. Sound starts off and the music file is not downloaded.
-const soundLabel = await page.$eval("button[aria-label^='Turn sound']", (b) => b.innerText);
+const soundLabel = await page.$eval("button[aria-label*='turn sound']", (b) => b.innerText);
 ok(/sound off/i.test(soundLabel), "sound is off for a new visitor");
 ok(mp3 === 0, `music file not fetched while muted (${mp3} requests)`);
 ok(errors.length === 0, `no page errors (${errors.length})`);
@@ -98,14 +102,14 @@ for (const w of [320, 640]) {
     await p.keyboard.press("Tab");
     const f = await p.evaluate(() => {
       const e = document.activeElement;
-      if (!e || e === document.body || e.getAttribute("aria-label")?.startsWith("Turn sound")) return null;
+      if (!e || e === document.body || /turn sound/.test(e.getAttribute("aria-label") || "")) return null;
       // "Hidden" = every sample point of the visible part is under the sound
       // button (2.4.11 minimum: a focused control must not be entirely hidden).
       const r = e.getBoundingClientRect();
       const y = Math.min(r.top + r.height / 2, innerHeight - 1);
       if (y < 0) return null;
       const xs = [r.left + 4, r.left + r.width / 2, r.right - 4].filter((x) => x >= 0 && x < innerWidth);
-      const under = xs.every((x) => { const t = document.elementFromPoint(x, y); return !!t && !e.contains(t) && t.closest("button[aria-label^='Turn sound']") !== null; });
+      const under = xs.every((x) => { const t = document.elementFromPoint(x, y); return !!t && !e.contains(t) && t.closest("button[aria-label*='turn sound']") !== null; });
       return { name: (e.innerText || e.getAttribute("aria-label") || e.tagName).trim().slice(0, 24), under };
     });
     if (f && f.under) hidden.push(f.name);

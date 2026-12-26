@@ -1,0 +1,56 @@
+import type { Metadata } from "next";
+import { BG, INK, LIME } from "@/components/party-line/constants";
+
+// Short privacy page. Every line states what the code does today or repeats a
+// promise the home page already makes. OWNER: review before this goes live;
+// add a retention period and a contact address if you want them here.
+export const metadata: Metadata = {
+  title: "Privacy — Press 1 for AI",
+  description: "What the Press 1 for AI website collects and how to ask us to delete it.",
+  alternates: { canonical: "/privacy" },
+};
+
+const h2 = { fontSize: 24, margin: "40px 0 8px" } as const;
+const p = { fontSize: 17, lineHeight: 1.6, margin: "0 0 12px", maxWidth: 680 } as const;
+
+export default function Privacy() {
+  return (
+    <main
+      id="main"
+      style={{ background: BG, color: INK, minHeight: "100vh", padding: "60px clamp(16px, 5vw, 32px)" }}
+    >
+      <a href="/" style={{ color: LIME, fontWeight: 700 }}>
+        ← press 1 for ai
+      </a>
+      <h1 style={{ fontSize: "clamp(40px, 8vw, 72px)", margin: "24px 0 8px" }}>privacy</h1>
+
+      <h2 style={h2}>what the contact form sends</h2>
+      <p style={p}>
+        Your name, your email address, the apps you picked and your message. The form sends them
+        to Formspree, a form service, which emails them to our inbox. Formspree&apos;s own policy:{" "}
+        <a
+          href="https://formspree.io/legal/privacy-policy"
+          style={{ color: LIME }}
+          rel="noreferrer noopener"
+          target="_blank"
+        >
+          formspree.io/legal/privacy-policy
+        </a>
+        .
+      </p>
+      <p style={p}>We use it to reply to you. We don&apos;t share it, sell it, or train AI on it.</p>
+
+      <h2 style={h2}>what stays in your browser</h2>
+      <p style={p}>
+        One setting: whether you turned the sound on or off. It is saved in your browser&apos;s
+        local storage and never sent to us. The site sets no cookies and has no visitor tracking.
+      </p>
+
+      <h2 style={h2}>deleting your message</h2>
+      <p style={p}>
+        Send a message through the form on the home page saying you want your details deleted, and
+        we will delete them.
+      </p>
+    </main>
+  );
+}

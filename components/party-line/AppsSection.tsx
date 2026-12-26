@@ -20,11 +20,15 @@ const APPS: App[] = [
   {
     name: "Anonyme",
     sub: "big-tech anonymizer",
+    // Was "confuse the algorithm. feed google, meta & co. just enough noise
+    // that their dossier on you goes fuzzy." with bullets "algorithm confuser",
+    // "runs on a schedule", "keeps a receipt": privacy/efficacy claims with no
+    // proof on the site. OWNER: restore once you can show what it does.
     blurb:
-      "confuse the algorithm. feed google, meta & co. just enough noise that their dossier on you goes fuzzy.",
+      "a privacy tool for people who are tired of big tech building a file on them. ask us what it does today.",
     color: PINK,
     num: "01",
-    bullets: ["algorithm confuser", "runs on a schedule", "keeps a receipt"],
+    bullets: ["privacy tool", "ask us for details"],
     status: "live",
   },
   {
