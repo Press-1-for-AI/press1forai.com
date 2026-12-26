@@ -46,7 +46,7 @@ export const APPS: App[] = [
     name: "Stockit",
     sub: "inventory hero · coming soon",
     blurb:
-      "an AI that WILL reorder at 3am, negotiate with suppliers, and still make you look smart in standup. we're building it. get on the list.",
+      "an AI that WILL reorder at 3am, negotiate with suppliers, and still make you look smart in standup. we're building it. ask us about it.",
     color: SUN,
     num: "03",
     bullets: ["auto-reorder", "supplier chat", "nightly brief"],
