@@ -27,9 +27,23 @@ the deploy.
 - Then run the after-deploy checks above. Rehearse one rollback after the next
   deploy and write the date here: [date of rehearsal].
 
+## Daily
+- `curl -s -o page.html -w '%{http_code}' https://press1forai.com/` must
+  print 200, and `page.html` must contain `Press 1 for AI` and
+  `We make small AI apps`. Anything else (403, a bot-check or "challenge"
+  page, an error page) is an alert. A check for 200 and an `<h1>` alone is
+  not enough: a host's bot-check page can pass it.
+
 ## Weekly
 - Run the after-deploy smoke test against the live site; on any FAIL, alert
   the site manager.
+- Run it from the machine that will run it every week, once, before relying
+  on it: Hostinger already answers Lighthouse's headless Chrome with 403, so
+  check the runner gets 200. If it is blocked, ask Hostinger to allow that
+  machine's address, or run the check from another network.
+- The form is only proven with Formspree intercepted. Until the weekly test
+  message (one marked message through the real form, owner's yes needed,
+  checked in the inbox) is running, "the form works" is not monitored.
 - Count form messages for the week (Formspree dashboard or the inbox they go
   to). None for a month is worth a look.
 
