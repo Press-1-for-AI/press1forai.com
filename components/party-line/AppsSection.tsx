@@ -287,7 +287,7 @@ export default function AppsSection() {
             ⏳ ON THE LINE
           </span>
           <span style={{ fontSize: 14, color: INK, fontWeight: 600 }}>
-            coming soon — get on the waitlist
+            coming soon — ask us about them
           </span>
         </div>
         <div
