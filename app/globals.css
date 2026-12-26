@@ -47,6 +47,17 @@ a:focus-visible {
   }
 }
 
+/* The floating sound button sits at the bottom of the screen. On phones, keep
+   page content and any focused control clear of it (WCAG 2.4.11). */
+@media (max-width: 640px) {
+  html {
+    scroll-padding-bottom: 88px;
+  }
+  body {
+    padding-bottom: 72px;
+  }
+}
+
 @keyframes d2-marq {
   0% {
     transform: translateX(0);

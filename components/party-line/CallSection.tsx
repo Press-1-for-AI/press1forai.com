@@ -8,6 +8,7 @@ export default function CallSection() {
     <section
       id="d2-call"
       tabIndex={-1}
+      aria-labelledby="d2-call-title"
       style={{
         outline: "none",
         padding: "100px 32px",
@@ -29,6 +30,7 @@ export default function CallSection() {
           [ dial us up ]
         </div>
         <h2
+          id="d2-call-title"
           style={{
             fontSize: "clamp(56px, 10vw, 140px)",
             margin: 0,

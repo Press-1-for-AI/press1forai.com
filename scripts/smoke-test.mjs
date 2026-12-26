@@ -87,6 +87,42 @@ for (const w of [320, 640]) {
   ok(sw <= w, `no sideways scroll at ${w}px (scrollWidth ${sw})`);
 }
 
+// 4b. Small phone, keyboard: no focused control hidden under the floating
+//     sound button (WCAG 2.4.11), tap targets at least 24 px (WCAG 2.5.8),
+//     and the jump targets have a name for screen readers.
+{
+  const p = await browser.newPage({ viewport: { width: 320, height: 640 } });
+  await p.goto(url, { waitUntil: "networkidle" });
+  const hidden = [];
+  for (let i = 0; i < 45; i++) {
+    await p.keyboard.press("Tab");
+    const f = await p.evaluate(() => {
+      const e = document.activeElement;
+      if (!e || e === document.body || e.getAttribute("aria-label")?.startsWith("Turn sound")) return null;
+      // "Hidden" = every sample point of the visible part is under the sound
+      // button (2.4.11 minimum: a focused control must not be entirely hidden).
+      const r = e.getBoundingClientRect();
+      const y = Math.min(r.top + r.height / 2, innerHeight - 1);
+      if (y < 0) return null;
+      const xs = [r.left + 4, r.left + r.width / 2, r.right - 4].filter((x) => x >= 0 && x < innerWidth);
+      const under = xs.every((x) => { const t = document.elementFromPoint(x, y); return !!t && !e.contains(t) && t.closest("button[aria-label^='Turn sound']") !== null; });
+      return { name: (e.innerText || e.getAttribute("aria-label") || e.tagName).trim().slice(0, 24), under };
+    });
+    if (f && f.under) hidden.push(f.name);
+  }
+  ok(hidden.length === 0, `320px: no focused control hidden under the sound button ${hidden.length ? JSON.stringify(hidden) : ""}`);
+  const small = await p.evaluate(() => [...document.querySelectorAll("nav a, button, input, textarea, main a")]
+    .filter((e) => { const r = e.getBoundingClientRect(); return e.tabIndex >= 0 && !e.closest("[aria-hidden=true]") && r.width > 0 && r.height > 0 && (r.width < 24 || r.height < 24) && !e.closest("p"); })
+    .map((e) => (e.innerText || e.getAttribute("aria-label") || e.tagName).trim().slice(0, 20)));
+  ok(small.length === 0, `320px: controls at least 24x24 px ${small.length ? JSON.stringify(small) : ""}`);
+  const names = await p.evaluate(() => ["#d2-apps", "#d2-call"].map((sel) => {
+    const s = document.querySelector(sel), id = s && s.getAttribute("aria-labelledby");
+    return !!(id && document.getElementById(id) && document.getElementById(id).innerText.trim());
+  }));
+  ok(names.every(Boolean), "jump targets are named by their headings (aria-labelledby)");
+  await p.close();
+}
+
 // 5. Form: success and error messages, Formspree intercepted.
 if (withForm) {
   for (const [status, expect] of [[200, /Got it/], [500, /Couldn't send/]]) {

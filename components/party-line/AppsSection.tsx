@@ -217,6 +217,7 @@ export default function AppsSection() {
     <section
       id="d2-apps"
       tabIndex={-1}
+      aria-labelledby="d2-apps-title"
       style={{
         outline: "none",
         padding: "100px 32px",
@@ -235,6 +236,7 @@ export default function AppsSection() {
       >
         <span style={{ fontWeight: 700, fontSize: 18 }}>[ apps ]</span>
         <h2
+          id="d2-apps-title"
           style={{
             fontSize: "clamp(40px, 7vw, 72px)",
             margin: 0,
