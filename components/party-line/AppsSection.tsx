@@ -128,6 +128,8 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
           e.stopPropagation();
           play("chime");
           jumpTo(e, "d2-call");
+          // The contact form picks this app for the visitor (ContactForm).
+          window.dispatchEvent(new CustomEvent("p1:ask-about", { detail: a.name }));
         }}
         style={{
           marginTop: 20,

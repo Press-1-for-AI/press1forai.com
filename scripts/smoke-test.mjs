@@ -185,18 +185,20 @@ for (const w of [320, 640]) {
 if (withForm) {
   for (const [status, expect] of [[200, /Got it/], [500, /Couldn't send/]]) {
     const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    let hit = false;
+    let hit = false, sent = "";
     await p.route("https://formspree.io/**", (r) => {
       hit = true;
+      sent = r.request().postData() || "";
       r.fulfill({ status, contentType: "application/json", body: "{}" });
     });
     await p.goto(url, { waitUntil: "networkidle" });
-    await p.click("#d2-call button:has-text('The Button Game')");
+    // Arrive the way a visitor does: from the app card, which picks the app.
+    await p.click("#d2-apps a:has-text('ask about The Button Game')");
     await p.fill("#d2-call input[type=email]", "test@example.com");
     await p.click("#d2-call button[type=submit]");
     await p.waitForTimeout(800);
     const text = await p.$eval("#d2-call", (s) => s.innerText);
-    ok(hit && expect.test(text), `form with a mocked ${status} shows ${expect}`);
+    ok(hit && /button_game/.test(sent) && expect.test(text), `form reached from the Button Game card sends that app; a mocked ${status} shows ${expect}`);
     await p.close();
   }
 }
