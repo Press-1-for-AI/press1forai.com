@@ -109,9 +109,13 @@ for (const [i, c] of ctas.entries()) {
   const text = status === 200 ? await p.innerText("main") : "";
   const map = await fetch(new URL("/sitemap.xml", url)).then((r) => r.text(), () => "");
   const listed = map.includes("/privacy");
-  ok(linked ? status === 200 && !!text && !/[\[\]]/.test(text) && listed : status === 404 && !listed,
+  // Unpublished, it must be the site's own "wrong number" page, marked noindex.
+  const branded404 = status === 404 && /wrong number/i.test(await p.innerText("h1").catch(() => "")) &&
+    !!(await p.$("main a[href='/']")) &&
+    /noindex/i.test((await p.getAttribute("meta[name='robots']", "content").catch(() => "")) || "");
+  ok(linked ? status === 200 && !!text && !/[\[\]]/.test(text) && listed : branded404 && !listed,
     linked ? `privacy page linked, loads with no [blank], in the sitemap (${status})`
-      : `privacy page unpublished until complete: not linked, ${status} (want 404), ${listed ? "in" : "not in"} the sitemap`);
+      : `privacy page unpublished until complete: not linked, ${status} (want 404), the site's noindex "wrong number" page (${branded404}), ${listed ? "in" : "not in"} the sitemap`);
   await p.close();
 }
 
@@ -227,6 +231,26 @@ for (const w of [320, 640]) {
     return !!(id && document.getElementById(id) && document.getElementById(id).innerText.trim());
   }));
   ok(names.every(Boolean), "jump targets are named by their headings (aria-labelledby)");
+  await p.close();
+}
+
+// 4c. Every visible form field has an accessible name (a label, aria-label
+//     or aria-labelledby with text). PR #18 adds the labels: until it is
+//     merged this check fails on purpose, so the two cannot go live in the
+//     wrong order.
+{
+  const p = watch(await browser.newPage({ viewport: { width: 1280, height: 800 } }));
+  await p.goto(url, { waitUntil: "networkidle" });
+  const unnamed = await p.evaluate(() => [...document.querySelectorAll("#d2-call input, #d2-call textarea, #d2-call select")]
+    .filter((e) => e.type !== "hidden" && e.offsetParent !== null && !e.closest("[aria-hidden='true']")) // the spam trap is aria-hidden
+    .filter((e) => {
+      const byIds = (e.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean)
+        .map((id) => document.getElementById(id)?.textContent.trim() || "").join("");
+      const byLabel = [...(e.labels || [])].map((l) => l.textContent.trim()).join("");
+      return !(byLabel || (e.getAttribute("aria-label") || "").trim() || byIds);
+    })
+    .map((e) => e.name || e.type || e.tagName.toLowerCase()));
+  ok(unnamed.length === 0, `every form field has an accessible name${unnamed.length ? ` (unnamed: ${unnamed.join(", ")}; PR #18 adds the labels)` : ""}`);
   await p.close();
 }
 
