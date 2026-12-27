@@ -1,23 +1,25 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { BG, INK, LIME } from "@/components/party-line/constants";
 import { PRIVACY_COMPLETE, PRIVACY_FACTS as F } from "./facts";
 
 // Short privacy page. Every line states what the code does today or repeats a
 // promise the home page already makes. The facts only the owner can give
 // (date, legal name, privacy email, how long messages are kept) are in
-// facts.ts; until all four are filled, those lines are left out and the page
-// stays out of search (noindex here, left out of sitemap.ts).
+// facts.ts. Until all four are filled the page is not published at all: it
+// answers 404, nothing links to it, and sitemap.ts leaves it out. (A page with
+// legal disclosures missing should not be live, even unindexed.)
 export const metadata: Metadata = {
   title: "Privacy — Press 1 for AI",
   description: "What the Press 1 for AI website collects and how to ask us to delete it.",
   alternates: { canonical: "/privacy" },
-  robots: { index: PRIVACY_COMPLETE, follow: true },
 };
 
 const h2 = { fontSize: 24, margin: "40px 0 8px" } as const;
 const p = { fontSize: 17, lineHeight: 1.6, margin: "0 0 12px", maxWidth: 680 } as const;
 
 export default function Privacy() {
+  if (!PRIVACY_COMPLETE) notFound();
   return (
     <main
       id="main"

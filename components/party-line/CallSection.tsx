@@ -1,6 +1,7 @@
 "use client";
 
 import ContactForm from "./ContactForm";
+import { PRIVACY_COMPLETE } from "@/app/privacy/facts";
 import { BG, INK, PINK, SUN } from "./constants";
 
 export default function CallSection() {
@@ -113,11 +114,17 @@ export default function CallSection() {
           </a>
           . we don&apos;t share it, sell it, or train AI on it — and we&apos;ll
           forget you the moment you ask (just send a message through this
-          form). details:{" "}
-          <a href="/privacy" style={{ color: BG, textDecoration: "underline" }}>
-            privacy
-          </a>
-          .
+          form).
+          {/* Linked only once the privacy page is complete (app/privacy/facts.ts). */}
+          {PRIVACY_COMPLETE && (
+            <>
+              {" "}details:{" "}
+              <a href="/privacy" style={{ color: BG, textDecoration: "underline" }}>
+                privacy
+              </a>
+              .
+            </>
+          )}
         </p>
       </div>
     </section>

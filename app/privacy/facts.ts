@@ -1,7 +1,8 @@
 // Facts for the privacy page that only the owner can give. While any is
-// empty, the page leaves that line out (visitors never see a blank), the page
-// is noindex, and sitemap.ts leaves it out. OWNER: fill all four, and the page
-// is complete and goes into search on its own. The smoke test checks this.
+// empty, /privacy is not published: it answers 404, the footer and the form
+// note do not link to it, and sitemap.ts leaves it out. OWNER: fill all four
+// and the page, its links and its sitemap entry all appear together, with no
+// other change. The smoke test checks that these agree.
 export const PRIVACY_FACTS = {
   updated: "", // the date you approve the page, e.g. "January 5, 2027"
   legalName: "", // the business's legal name

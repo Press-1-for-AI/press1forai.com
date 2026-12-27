@@ -70,13 +70,6 @@ for (const [i, c] of ctas.entries()) {
   ok(back.length === 0, `removed claims are not on the page or in its tags ${back.length ? JSON.stringify(back) : ""}`);
 }
 
-// 1b. The privacy page is linked from the footer and loads.
-{
-  const href = await page.getAttribute("footer a[href='/privacy']", "href").catch(() => null);
-  const res = href ? await fetch(new URL(href, url)) : null;
-  ok(!!res && res.status === 200, "footer links to /privacy and it loads");
-}
-
 // 1c. The hero counts match the badges on the app cards.
 {
   const badges = await page.$$eval("#d2-apps span, #d2-apps div", (els) =>
@@ -87,18 +80,21 @@ for (const [i, c] of ctas.entries()) {
   ok(badges.length > 0 && hero.includes(`>${want}<`), `hero count ${want} matches the card badges`);
 }
 
-// 1d. The privacy page never shows a [blank], and while the owner facts are
-//     missing (noindex) it is also out of the sitemap.
+// 1d. The privacy page is published only when it is complete: either it is
+//     linked from the footer, loads, shows no [blank] and is in the sitemap,
+//     or (owner facts missing) it is not linked, answers 404 and is not in the
+//     sitemap. Anything in between fails.
 {
+  const linked = !!(await page.$("footer a[href='/privacy']"));
   const p = await browser.newPage();
   const res = await p.goto(new URL("/privacy", url).href).catch(() => null);
-  const text = res && res.ok() ? await p.innerText("main") : "";
-  const blank = /[\[\]]/.test(text);
-  const noindex = (await p.$$eval('meta[name="robots"]', (m) => m.map((e) => e.content).join())).includes("noindex");
+  const status = res ? res.status() : 0;
+  const text = status === 200 ? await p.innerText("main") : "";
   const map = await fetch(new URL("/sitemap.xml", url)).then((r) => r.text(), () => "");
-  ok(!!text && !blank, `privacy page loads and shows no [blank] ${res ? res.status() : "(no response)"}`);
-  ok(noindex !== map.includes("/privacy"),
-    noindex ? "privacy page is noindex (owner facts missing) and out of the sitemap" : "privacy page is indexable and in the sitemap");
+  const listed = map.includes("/privacy");
+  ok(linked ? status === 200 && !!text && !/[\[\]]/.test(text) && listed : status === 404 && !listed,
+    linked ? `privacy page linked, loads with no [blank], in the sitemap (${status})`
+      : `privacy page unpublished until complete: not linked, ${status} (want 404), ${listed ? "in" : "not in"} the sitemap`);
   await p.close();
 }
 
