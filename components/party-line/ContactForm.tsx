@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { play } from "@/lib/sounds";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const ENDPOINT = "https://formspree.io/f/xyklondq";
 
@@ -54,11 +54,19 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
       const app = (e as CustomEvent<string>).detail;
       const hit = INTERESTS.find((i) => i.label === app);
       setInterests((x) => ({ ...x, [hit ? hit.id : "other"]: true }));
-      if (!hit) setMsg((m) => m || `About ${app}: `);
+      // Start an empty message (or one that is still only an earlier
+      // "About <app>: " start) with this app; never touch typed text.
+      if (!hit) setMsg((m) => (!m || /^About [^:]+: $/.test(m) ? `About ${app}: ` : m));
     };
     window.addEventListener("p1:ask-about", onAsk);
     return () => window.removeEventListener("p1:ask-about", onAsk);
   }, []);
+
+  // The thank-you replaces the form, so focus moves to it once, when it appears.
+  const sentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (sent) sentRef.current?.focus();
+  }, [sent]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -124,7 +132,7 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
         // the visitor was in has just been replaced by this message.
         role="status"
         tabIndex={-1}
-        ref={(el) => el?.focus()}
+        ref={sentRef}
         style={{
           padding: 28,
           border: `1.5px solid ${t.accent}`,
