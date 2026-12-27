@@ -30,6 +30,18 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The nonce CSP (middleware.ts) makes every page render per request. For a
+  // page rendered per request, Next.js 15.2+ streams the <title>, description,
+  // canonical and Open Graph tags into <body> for every visitor except a fixed
+  // list of bots ("streaming metadata"). Browsers then move them into <head>
+  // with JavaScript, and Next.js says Googlebot reads them, but the first HTML
+  // no longer has them in <head> (main, prebuilt, does): tools and link
+  // previewers that read only the first HTML miss them. This setting matches
+  // every user agent, so every visitor gets them in <head> again. Our metadata
+  // is static (no generateMetadata), so no response waits on it.
+  // https://nextjs.org/docs/app/api-reference/config/next-config-js/htmlLimitedBots
+  // ("Disabling"). The smoke test checks the tags are in <head>.
+  htmlLimitedBots: /.*/,
   async headers() {
     return [
       {
