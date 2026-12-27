@@ -66,6 +66,7 @@ export default function ShieldSection() {
           // 1.2 keeps the box clear of the line above at 320-1280 px.
           lineHeight: 1.2,
           color: INK,
+          overflowWrap: "anywhere", // WCAG 1.4.12 (see Hero.tsx)
         }}
       >
         your data is a{" "}

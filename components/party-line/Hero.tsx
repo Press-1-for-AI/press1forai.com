@@ -95,6 +95,9 @@ export default function Hero() {
           color: INK,
           letterSpacing: "-0.04em",
           position: "relative",
+          // WCAG 1.4.12: with wider letter spacing a single big word can be
+          // wider than a small phone; let it break instead of scrolling sideways.
+          overflowWrap: "anywhere",
         }}
       >
         AI that&apos;s

@@ -40,6 +40,8 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          flexWrap: "wrap",
+          gap: 8,
         }}
       >
         <span
@@ -184,6 +186,7 @@ export default function AppsSection() {
             fontWeight: 700,
             letterSpacing: "-0.04em",
             lineHeight: 1,
+            overflowWrap: "anywhere", // WCAG 1.4.12 (see Hero.tsx)
           }}
         >
           five things
