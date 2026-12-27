@@ -24,30 +24,24 @@ const SECURITY_HEADERS = [
     value:
       "camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
   },
-  // Content Security Policy — limits what scripts/styles/fonts/images/
-  // connections the page can load. 'unsafe-inline' is required for both
-  // scripts (Next.js hydration injects inline bootstrap scripts) and
-  // styles (every component uses inline-style objects). Even a permissive
-  // CSP blocks classes of injection cold.
-  {
-    key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com data:",
-      "img-src 'self' data: blob:",
-      "media-src 'self'",
-      "connect-src 'self' https://formspree.io",
-      "form-action 'self' https://formspree.io",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-    ].join("; "),
-  },
+  // Content-Security-Policy is set per request in middleware.ts (it carries a
+  // fresh nonce, so it cannot be a fixed header here).
 ];
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // One address: www.press1forai.com answers with the same page today, so
+  // send it to the bare domain (permanent redirect, path kept).
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.press1forai.com" }],
+        destination: "https://press1forai.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

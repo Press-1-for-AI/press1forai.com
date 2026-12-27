@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Space_Grotesk } from "next/font/google";
 import AudioToggle from "@/components/AudioToggle";
 import BackgroundMusic from "@/components/BackgroundMusic";
@@ -50,15 +51,19 @@ const ORG_JSON_LD = {
   logo: `${SITE_URL}/apple-icon`,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // The per-request CSP nonce from middleware.ts. Reading a request header
+  // also makes every page render per request, which the nonce needs.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" className={spaceGrotesk.variable}>
       <body className={spaceGrotesk.className}>
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_JSON_LD) }}
         />
