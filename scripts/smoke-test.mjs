@@ -84,12 +84,20 @@ for (const [i, c] of ctas.entries()) {
 {
   const html = await page.content();
   const back = ["security layer", "dossier", "3 apps shipped", "100+ puzzles", "multiplayer mode", "real certs", "get on the list", "waitlist", "get paid"].filter((t) => html.toLowerCase().includes(t));
-  // The same tags must be in the <head> of the first HTML a plain client gets
-  // (no JavaScript run): Next.js streams them into <body> for pages rendered
-  // per request unless next.config.ts sets htmlLimitedBots.
-  const raw = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (smoke test)" } }).then((r) => r.text(), () => "");
-  const head = raw.slice(0, Math.max(0, raw.indexOf("</head>")));
-  const notInHead = ["<title>", 'name="description"', 'rel="canonical"', 'property="og:title"'].filter((t) => !head.includes(t));
+  // The same tags must be in the <head> of the first HTML (no JavaScript run),
+  // for a real desktop Chrome user agent and for Googlebot's: Next.js streams
+  // them into <body> for pages rendered per request unless next.config.ts sets
+  // htmlLimitedBots.
+  const UAS = {
+    chrome: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
+    googlebot: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+  };
+  const notInHead = [];
+  for (const [who, ua] of Object.entries(UAS)) {
+    const raw = await fetch(url, { headers: { "user-agent": ua } }).then((r) => r.text(), () => "");
+    const head = raw.slice(0, Math.max(0, raw.indexOf("</head>")));
+    for (const t of ["<title>", 'name="description"', 'rel="canonical"', 'property="og:title"']) if (!head.includes(t)) notInHead.push(`${who}: ${t}`);
+  }
   ok(back.length === 0 && notInHead.length === 0,
     `removed claims are not on the page or in its tags; the tags are in the first HTML's <head> ${back.length ? JSON.stringify(back) : ""}${notInHead.length ? ` (not in <head>: ${notInHead.join(", ")})` : ""}`);
 }
@@ -116,8 +124,11 @@ for (const [i, c] of ctas.entries()) {
   const text = status === 200 ? await p.innerText("main") : "";
   const map = await fetch(new URL("/sitemap.xml", url)).then((r) => r.text(), () => "");
   const listed = map.includes("/privacy");
-  // Unpublished, it must be the site's own "wrong number" page, marked noindex.
+  // Unpublished, it must be the site's own "wrong number" page, marked noindex,
+  // and already in the HTML the server sends (not only after JavaScript runs).
+  const rawPrivacy = linked ? "" : await fetch(new URL("/privacy", url)).then((r) => r.text(), () => "");
   const branded404 = status === 404 && /wrong number/i.test(await p.innerText("h1").catch(() => "")) &&
+    /<h1[^>]*>wrong number/i.test(rawPrivacy) && !rawPrivacy.includes("__next_error__") &&
     !!(await p.$("main a[href='/']")) &&
     /noindex/i.test((await p.getAttribute("meta[name='robots']", "content").catch(() => "")) || "");
   ok(linked ? status === 200 && !!text && !/[\[\]]/.test(text) && listed : branded404 && !listed,
