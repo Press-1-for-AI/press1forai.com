@@ -73,9 +73,12 @@ host, not in this code.
   scheduled workflows are sent to the user who last modified the cron syntax
   in the workflow file." Confirm that person has Actions failure emails on,
   and write who it is here: [person who gets the alert].
-- It fails until #20 is deployed (today's live site fails 13 checks): run it
-  once by hand (Actions tab, "Run workflow") right after the deploy and
-  write the date here: [date of first green live run].
+- It would fail until #20 is deployed (today's live site fails 12 checks),
+  so the schedule stays off until the repository variable `P1_LIVE_CHECKS`
+  is set to `on` (Settings → Secrets and variables → Actions → Variables).
+  Right after the deploy: run it once by hand (Actions tab, "Run workflow"),
+  and when it is green set the variable. Write the date here: [date of first
+  green live run and variable set].
 - Hostinger answers Lighthouse's headless Chrome with 403. If the live job
   fails with a 403 from GitHub's runners, ask Hostinger to allow them, or run
   the same command from another machine.
