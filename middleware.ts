@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { PRIVACY_COMPLETE } from "./app/privacy/facts";
 
 // Content Security Policy with a fresh nonce on every page request.
 // Next.js reads the nonce from the request's CSP header and puts it on every
@@ -31,7 +32,15 @@ export function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  // Unpublished privacy page: answer with the site's own 404 page, rendered on
+  // the server like any unknown address. (notFound() inside the page also
+  // answers 404, but Next.js sends it as an empty error shell that only shows
+  // the "wrong number" page once JavaScript runs.) The page's own notFound()
+  // stays as a second guard.
+  const unpublished = !PRIVACY_COMPLETE && request.nextUrl.pathname.replace(/\/+$/, "") === "/privacy";
+  const response = unpublished
+    ? NextResponse.rewrite(new URL("/_privacy-unpublished", request.url), { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
   return response;
 }
