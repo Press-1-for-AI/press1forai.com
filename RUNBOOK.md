@@ -36,8 +36,20 @@ links work, and `curl -sI https://press1forai.com/` shows `script-src` with
 `'nonce-` and without `'unsafe-inline'`. If the page is broken by the CSP,
 revert the one commit whose message starts "GATED: nonce-based CSP" (that
 also brings back the old fixed CSP) and deploy again.
-Also: `curl -sI https://www.press1forai.com/` must answer 308 with
-`location: https://press1forai.com/`.
+
+**Known gap: no CSP violation reports.** The policy has no `report-to`
+endpoint, so a violation a real visitor hits (another browser, a browser
+extension, a Next.js upgrade that changes its scripts) is not seen
+anywhere. CI and the weekly live run catch it only in Chromium and Firefox.
+Collecting reports needs a reporting service account (site manager and
+owner decision); until then, after each Next.js upgrade, open the live
+site's console once in Safari too.
+
+**www.press1forai.com** still answers with the same page (the canonical tag
+points search engines to the bare domain). A permanent redirect from www to
+the bare domain is cached by browsers and search engines, so it is the
+owner's call (are there printed or emailed links to www?) and is set at the
+host, not in this code.
 
 ## Roll back
 - Fastest: in Hostinger's Node.js dashboard, redeploy the previous
@@ -68,8 +80,12 @@ Also: `curl -sI https://www.press1forai.com/` must answer 308 with
   fails with a 403 from GitHub's runners, ask Hostinger to allow them, or run
   the same command from another machine.
 - "In a public repository, scheduled workflows are automatically disabled
-  when no repository activity has occurred in 60 days" (same page). The
-  heartbeat below catches that.
+  when no repository activity has occurred in 60 days" (same page). Put a
+  reminder on day 55 after the last commit to re-enable it if needed
+  (Actions tab, the workflow, "Enable workflow"); the heartbeat below
+  catches it too.
+- **A red weekly run that nobody acts on for two weeks is an incident:**
+  the site manager reports it to the owner with the failing check names.
 - The form is only proven with Formspree intercepted. Until the weekly test
   message (one marked message through the real form, owner's yes needed,
   checked in the inbox) is running, "the form works" is not monitored.
@@ -105,17 +121,13 @@ Automated checks pass (axe 0 with #18 and #20, the smoke test's keyboard,
 focus, reflow and target-size checks). **WCAG 2.2 AA is not claimed** until
 a manual pass is written here: one iPhone Safari pass and one VoiceOver (or
 NVDA) pass of the skip link, menu, app links, form (labels, error, thank-you
-focus), sound button and 404. Date and who: [date and name of the manual pass].
+focus), sound button and 404. Also listen for the thank-you message being
+spoken twice (it takes focus and is a status region); if it is, remove
+`role="status"` from it in ContactForm.tsx and keep the focus. Date and
+who: [date and name of the manual pass].
 
 ## Adding checks
 The smoke test is kept small on purpose. A new check replaces an old one or
 folds into it; it is not added on top. Each check exists to catch one real
 failure (dead buttons, unproven claims coming back, a hidden focus ring, a
 broken form, a broken CSP).
-
-## Notes on the CSP and the www redirect
-Next.js applies `next.config.ts` redirects before `middleware.ts`, so the
-`www.` 308 response has no Content-Security-Policy header (checked locally:
-`curl -sI -H "Host: www.press1forai.com" http://127.0.0.1:3000/`). That is
-fine: a redirect has no page to protect. Check the redirect by its status and
-`location` only.

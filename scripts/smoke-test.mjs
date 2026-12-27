@@ -32,8 +32,13 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 let mp3 = 0;
 page.on("request", (r) => r.url().endsWith(".mp3") && mp3++);
 const errors = [];
-page.on("pageerror", (e) => errors.push(String(e)));
-page.on("console", (m) => /content.security.policy/i.test(m.text()) && errors.push(m.text()));
+// Page errors and CSP reports from every page the test opens count.
+const watch = (pg) => {
+  pg.on("pageerror", (e) => errors.push(String(e)));
+  pg.on("console", (m) => /content.security.policy/i.test(m.text()) && errors.push(m.text()));
+  return pg;
+};
+watch(page);
 const first = await page.goto(url, { waitUntil: "networkidle" });
 const csp = (await first.allHeaders())["content-security-policy"] || "";
 const loadedAt = Date.now();
@@ -89,7 +94,7 @@ for (const [i, c] of ctas.entries()) {
 //     sitemap. Anything in between fails.
 {
   const linked = !!(await page.$("footer a[href='/privacy']"));
-  const p = await browser.newPage();
+  const p = watch(await browser.newPage());
   const res = await p.goto(new URL("/privacy", url).href).catch(() => null);
   const status = res ? res.status() : 0;
   const text = status === 200 ? await p.innerText("main") : "";
@@ -122,17 +127,22 @@ const scriptSrc = (csp.split(";").find((d) => d.trim().startsWith("script-src"))
 let probeRan = true;
 {
   const p = await browser.newPage();
-  await p.route(url, async (r) => {
+  const home = new URL(url).pathname;
+  let probed = false;
+  await p.route((u) => u.pathname === home, async (r) => {
+    if (r.request().resourceType() !== "document") return r.continue();
     const res = await r.fetch();
+    probed = /'nonce-/.test(res.headers()["content-security-policy"] || "");
     const html = (await res.text()).replace("</body>", "<script>window.__cspProbe=1</script></body>");
     await r.fulfill({ response: res, body: html });
   });
   await p.goto(url, { waitUntil: "networkidle" });
-  probeRan = await p.evaluate(() => window.__cspProbe === 1);
+  // Counts as blocked only if the probe was really served under the nonce CSP.
+  probeRan = !probed || (await p.evaluate(() => window.__cspProbe === 1));
   await p.close();
 }
 ok(errors.length === 0 && /'nonce-[^']+'/.test(scriptSrc) && !scriptSrc.includes("'unsafe-inline'") && !probeRan,
-  `no page errors or CSP reports (${errors.length}); script-src uses a nonce, no 'unsafe-inline'; an injected inline script is blocked (${probeRan ? "it RAN" : "blocked"}) ${errors.length ? JSON.stringify(errors.slice(0, 2)) : ""}`);
+  `no page errors or CSP reports (${errors.length}); script-src uses a nonce, no 'unsafe-inline'; an injected inline script is blocked (${probeRan ? "it RAN or was not served under a nonce CSP" : "blocked"}) ${errors.length ? JSON.stringify(errors.slice(0, 2)) : ""}`);
 
 // 3. Keyboard: skip link first, then a visible ring on every control.
 await page.goto(url, { waitUntil: "networkidle" });
@@ -149,7 +159,22 @@ for (let i = 0; i < 40; i++) {
   });
   if (f && !f.ring) missing.push(f.name);
 }
-ok(missing.length === 0, `focus ring on every tabbed control ${missing.length ? JSON.stringify(missing) : ""}`);
+{
+  const p = watch(await browser.newPage());
+  await p.goto(new URL("/smoke-test-missing-page", url).href, { waitUntil: "networkidle" });
+  for (let i = 0; i < 6; i++) {
+    await p.keyboard.press("Tab");
+    const f = await p.evaluate(() => {
+      const e = document.activeElement;
+      if (!e || e === document.body) return null;
+      const cs = getComputedStyle(e);
+      return { name: "404: " + (e.innerText || e.getAttribute("aria-label") || e.tagName).slice(0, 24), ring: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2 };
+    });
+    if (f && !f.ring) missing.push(f.name);
+  }
+  await p.close();
+}
+ok(missing.length === 0, `focus ring on every tabbed control (home and 404 page) ${missing.length ? JSON.stringify(missing) : ""}`);
 
 // 4. No sideways scroll at 320 px (small phones) or 640 px (200% zoom).
 for (const w of [320, 640]) {

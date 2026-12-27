@@ -13,7 +13,10 @@ body {
 /* Keyboard users must see where they are. Two colors: white ring + dark
    halo, visible on the black, yellow and lime areas. The halo keeps
    !important because some buttons and links set an inline box-shadow
-   (their offset "sticker" shadow); no control sets an inline outline. */
+   (their offset "sticker" shadow); no control sets an inline outline.
+   Never set outline: none inline on a control: the outline here has no
+   !important, so the ring would vanish (the smoke test checks every
+   control's ring on the home page and the 404 page). */
 input:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
