@@ -87,19 +87,25 @@ for (const [i, c] of ctas.entries()) {
   // The same tags must be in the <head> of the first HTML (no JavaScript run),
   // for a real desktop Chrome user agent and for Googlebot's: Next.js streams
   // them into <body> for pages rendered per request unless next.config.ts sets
-  // htmlLimitedBots.
+  // htmlLimitedBots. Read through the browser's HTML parser with JavaScript
+  // off, so attribute order and quoting do not matter; each tag once, none in
+  // <body>.
   const UAS = {
     chrome: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
     googlebot: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
   };
   const notInHead = [];
   for (const [who, ua] of Object.entries(UAS)) {
-    const raw = await fetch(url, { headers: { "user-agent": ua } }).then((r) => r.text(), () => "");
-    const head = raw.slice(0, Math.max(0, raw.indexOf("</head>")));
-    for (const t of ["<title>", 'name="description"', 'rel="canonical"', 'property="og:title"']) if (!head.includes(t)) notInHead.push(`${who}: ${t}`);
+    const ctx = await browser.newContext({ userAgent: ua, javaScriptEnabled: false });
+    const raw = await ctx.newPage();
+    await raw.goto(url).catch(() => null);
+    notInHead.push(...(await raw.evaluate(() => ["title", "meta[name='description']", "link[rel='canonical']", "meta[property='og:title']"]
+      .filter((t) => document.querySelectorAll(t).length !== 1 || document.querySelectorAll(`head ${t}`).length !== 1 ||
+        (t === "title" && !document.title.trim()))).catch(() => ["(page did not load)"])).map((t) => `${who}: ${t}`));
+    await ctx.close();
   }
   ok(back.length === 0 && notInHead.length === 0,
-    `removed claims are not on the page or in its tags; the tags are in the first HTML's <head> ${back.length ? JSON.stringify(back) : ""}${notInHead.length ? ` (not in <head>: ${notInHead.join(", ")})` : ""}`);
+    `removed claims are not on the page or in its tags; the tags are in the first HTML's <head>, once ${back.length ? JSON.stringify(back) : ""}${notInHead.length ? ` (missing, repeated or outside <head>: ${notInHead.join(", ")})` : ""}`);
 }
 
 // 1c. The hero counts match the badges on the app cards.
@@ -126,9 +132,17 @@ for (const [i, c] of ctas.entries()) {
   const listed = map.includes("/privacy");
   // Unpublished, it must be the site's own "wrong number" page, marked noindex,
   // and already in the HTML the server sends (not only after JavaScript runs).
-  const rawPrivacy = linked ? "" : await fetch(new URL("/privacy", url)).then((r) => r.text(), () => "");
-  const branded404 = status === 404 && /wrong number/i.test(await p.innerText("h1").catch(() => "")) &&
-    /<h1[^>]*>wrong number/i.test(rawPrivacy) && !rawPrivacy.includes("__next_error__") &&
+  // (Read with JavaScript off: Next's empty "__next_error__" shell fails.)
+  let serverHtml = false;
+  if (!linked) {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const raw = await ctx.newPage();
+    await raw.goto(new URL("/privacy", url).href).catch(() => null);
+    serverHtml = await raw.evaluate(() => /wrong number/i.test(document.querySelector("h1")?.textContent || "") &&
+      !document.getElementById("__next_error__")).catch(() => false);
+    await ctx.close();
+  }
+  const branded404 = status === 404 && /wrong number/i.test(await p.innerText("h1").catch(() => "")) && serverHtml &&
     !!(await p.$("main a[href='/']")) &&
     /noindex/i.test((await p.getAttribute("meta[name='robots']", "content").catch(() => "")) || "");
   ok(linked ? status === 200 && !!text && !/[\[\]]/.test(text) && listed : branded404 && !listed,
@@ -209,12 +223,53 @@ for (let i = 0; i < 40; i++) {
 }
 ok(missing.length === 0, `focus ring on every tabbed control (home and 404 page) ${missing.length ? JSON.stringify(missing) : ""}`);
 
-// 4. No sideways scroll at 320 px (small phones) or 640 px (200% zoom).
-for (const w of [320, 640]) {
+// 4. No sideways scroll at 320 px (small phones), 360 px or 640 px (200% zoom),
+//    also with WCAG 1.4.12 text spacing; and all visible text has enough
+//    contrast (WCAG 1.4.3: 4.5:1, 3:1 for large text) at 390 and 1280 px.
+const SPACING = "*{line-height:1.5 !important;letter-spacing:0.12em !important;word-spacing:0.16em !important} p{margin-bottom:2em !important}";
+for (const w of [320, 360, 640]) {
   await page.setViewportSize({ width: w, height: 640 });
   await page.goto(url, { waitUntil: "networkidle" });
   const sw = await page.evaluate(() => document.documentElement.scrollWidth);
-  ok(sw <= w, `no sideways scroll at ${w}px (scrollWidth ${sw})`);
+  await page.addStyleTag({ content: SPACING });
+  await page.waitForTimeout(300);
+  const spaced = await page.evaluate(() => document.documentElement.scrollWidth);
+  ok(sw <= w && spaced <= w, `no sideways scroll at ${w}px, also with text spacing (scrollWidth ${sw}, spaced ${spaced})`);
+}
+for (const w of [390, 1280]) {
+  await page.setViewportSize({ width: w, height: 800 });
+  await page.goto(url, { waitUntil: "networkidle" });
+  const low = await page.evaluate(() => {
+    const rgba = (s) => { const m = s.match(/[\d.]+/g) || []; return m.length < 3 ? null : [+m[0], +m[1], +m[2], m.length > 3 ? +m[3] : 1]; };
+    const over = (top, bot) => [0, 1, 2].map((i) => top[i] * top[3] + bot[i] * (1 - top[3])).concat(1);
+    const lum = (c) => c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+      .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bad = [];
+    for (const el of document.querySelectorAll("body *")) {
+      if (el.closest("[aria-hidden=true]") || ![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      if (!r.width || cs.visibility === "hidden") continue;
+      // Backgrounds are blended up to the first solid one (white page if none);
+      // an image, blend mode or opacity on the way cannot be measured: fails.
+      const layers = []; let odd = false;
+      for (let e = el; e; e = e.parentElement) {
+        const s = getComputedStyle(e);
+        if (s.backgroundImage !== "none" || s.mixBlendMode !== "normal" || +s.opacity < 1) odd = true;
+        const c = rgba(s.backgroundColor);
+        if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; }
+      }
+      const name = el.textContent.trim().slice(0, 24);
+      if (odd) { bad.push(`${name}: background not measurable`); continue; }
+      const bg = layers.reverse().reduce((b, l) => over(l, b), [255, 255, 255, 1]);
+      const fg = over(rgba(cs.color), bg);
+      const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+      const ratio = (hi + 0.05) / (lo + 0.05), px = parseFloat(cs.fontSize);
+      const need = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700) ? 3 : 4.5;
+      if (ratio < need) bad.push(`${name}: ${ratio.toFixed(2)}:1`);
+    }
+    return bad;
+  });
+  ok(low.length === 0, `${w}px: every visible text has enough contrast ${low.length ? JSON.stringify(low.slice(0, 6)) : ""}`);
 }
 
 // 4b. Small phone, keyboard: no focused control hidden under the floating
