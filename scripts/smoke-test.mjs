@@ -4,7 +4,7 @@
 //
 //   npm i --no-save playwright && npx playwright install chromium
 //   npm run build && npm start            # in another terminal (port 3000)
-//   npm run test:smoke                    # or: node scripts/smoke-test.mjs URL [--no-form] [--firefox]
+//   npm run test:smoke                    # or: node scripts/smoke-test.mjs URL [--no-form] [--firefox | --webkit]
 //
 // The form check intercepts Formspree, so nothing is ever sent.
 // Use --no-form against the live site if you only want the click-through.
@@ -12,7 +12,7 @@
 const url = process.argv.find((a) => /^https?:\/\//.test(a)) || "http://127.0.0.1:3000/";
 const withForm = !process.argv.includes("--no-form");
 
-const engine = process.argv.includes("--firefox") ? "firefox" : "chromium";
+const engine = process.argv.includes("--firefox") ? "firefox" : process.argv.includes("--webkit") ? "webkit" : "chromium";
 let launcher;
 try {
   launcher = (await import("playwright"))[engine];
@@ -39,7 +39,16 @@ const watch = (pg) => {
   return pg;
 };
 watch(page);
-const first = await page.goto(url, { waitUntil: "networkidle" });
+const first = await page.goto(url, { waitUntil: "networkidle" }).catch((e) => {
+  console.log(`FAIL the page did not load: ${String(e).split("\n")[0]}`);
+  return null;
+});
+if (!first || first.status() !== 200) {
+  if (first) console.log(`FAIL the page answered ${first.status()}, not 200`);
+  console.log("1 FAILED");
+  await browser.close();
+  process.exit(1);
+}
 const csp = (await first.allHeaders())["content-security-policy"] || "";
 const loadedAt = Date.now();
 
@@ -132,8 +141,9 @@ let probeRan = true;
   await p.route((u) => u.pathname === home, async (r) => {
     if (r.request().resourceType() !== "document") return r.continue();
     const res = await r.fetch();
-    probed = /'nonce-/.test(res.headers()["content-security-policy"] || "");
     const html = (await res.text()).replace("</body>", "<script>window.__cspProbe=1</script></body>");
+    // Proof only if the probe really went into the page, under the nonce CSP.
+    probed = html.includes("window.__cspProbe=1") && /'nonce-/.test(res.headers()["content-security-policy"] || "");
     await r.fulfill({ response: res, body: html });
   });
   await p.goto(url, { waitUntil: "networkidle" });
@@ -142,7 +152,7 @@ let probeRan = true;
   await p.close();
 }
 ok(errors.length === 0 && /'nonce-[^']+'/.test(scriptSrc) && !scriptSrc.includes("'unsafe-inline'") && !probeRan,
-  `no page errors or CSP reports (${errors.length}); script-src uses a nonce, no 'unsafe-inline'; an injected inline script is blocked (${probeRan ? "it RAN or was not served under a nonce CSP" : "blocked"}) ${errors.length ? JSON.stringify(errors.slice(0, 2)) : ""}`);
+  `no page errors or CSP reports (${errors.length}); script-src uses a nonce, no 'unsafe-inline'; an injected inline script is blocked (${probeRan ? "it RAN, or the probe was not injected under a nonce CSP" : "blocked"}) ${errors.length ? JSON.stringify(errors.slice(0, 2)) : ""}`);
 
 // 3. Keyboard: skip link first, then a visible ring on every control.
 await page.goto(url, { waitUntil: "networkidle" });
@@ -232,12 +242,17 @@ if (withForm) {
     });
     await p.goto(url, { waitUntil: "networkidle" });
     // Arrive the way a visitor does: from the app card, which picks the app.
+    // A second card replaces the start the form wrote for the first one.
+    await p.click("#d2-apps a:has-text('ask about Anonyme')");
     await p.click("#d2-apps a:has-text('ask about The Button Game')");
+    const start = await p.inputValue("#d2-call textarea");
     await p.fill("#d2-call input[type=email]", "test@example.com");
     await p.click("#d2-call button[type=submit]");
     await p.waitForTimeout(800);
     const text = await p.$eval("#d2-call", (s) => s.innerText);
-    ok(hit && /button_game/.test(sent) && expect.test(text), `form reached from the Button Game card sends that app; a mocked ${status} shows ${expect}`);
+    ok(hit && /button_game/.test(sent) && start === "About The Button Game: " && expect.test(text),
+      `form reached from the Button Game card starts "About The Button Game: " and sends that app; a mocked ${status} shows ${expect}` +
+      (start === "About The Button Game: " ? "" : ` (message box held ${JSON.stringify(start)})`));
     await p.close();
   }
 }
