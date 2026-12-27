@@ -46,17 +46,22 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
 
   // "ask about <app> →" on an app card announces the app (AppsSection), so
   // the form arrives with that app already picked (or "Other" for apps not in
-  // the list) and an empty message box starts with "About <app>: ". It only
-  // adds a pick, never removes one. Without JavaScript the link still jumps
-  // here and nothing is pre-filled.
+  // the list) and the message box starts with "About <app>: ". It only adds a
+  // pick, never removes one, and never changes text the visitor typed: the
+  // start is replaced only while the box still holds exactly the start we
+  // wrote. Without JavaScript the link still jumps here and nothing is filled.
+  const autoStart = useRef("");
   useEffect(() => {
     const onAsk = (e: Event) => {
       const app = (e as CustomEvent<string>).detail;
       const hit = INTERESTS.find((i) => i.label === app);
       setInterests((x) => ({ ...x, [hit ? hit.id : "other"]: true }));
-      // Start an empty message (or one that is still only an earlier
-      // "About <app>: " start) with this app; never touch typed text.
-      if (!hit) setMsg((m) => (!m || /^About [^:]+: $/.test(m) ? `About ${app}: ` : m));
+      const start = `About ${app}: `;
+      // React runs the updater later, so it gets the start written before
+      // this click, not the ref (which already holds the new one by then).
+      const before = autoStart.current;
+      autoStart.current = start;
+      setMsg((m) => (m === "" || m === before ? start : m));
     };
     window.addEventListener("p1:ask-about", onAsk);
     return () => window.removeEventListener("p1:ask-about", onAsk);
