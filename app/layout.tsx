@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import AudioToggle from "@/components/AudioToggle";
 import BackgroundMusic from "@/components/BackgroundMusic";
 import { APPS, COUNTS, countWord } from "@/components/party-line/apps-data";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// Space Grotesk (SIL Open Font License 1.1, app/fonts/OFL.txt), self-hosted:
+// the build no longer fetches Google Fonts, so it works offline and cannot
+// fail on a network hiccup. One variable file covers weights 400-700.
+const spaceGrotesk = localFont({
+  src: "./fonts/space-grotesk-latin-var.woff2",
+  weight: "400 700",
+  style: "normal",
   display: "swap",
   variable: "--font-space-grotesk",
 });
