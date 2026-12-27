@@ -229,7 +229,9 @@ export default function AppsSection() {
           >
             ⏳ ON THE LINE
           </span>
-          <span style={{ fontSize: 14, color: INK, fontWeight: 600 }}>
+          {/* Was color INK (white) on this white section: the line was invisible
+              (1:1 contrast). Dark text on white is 19:1. */}
+          <span style={{ fontSize: 14, color: BG, fontWeight: 600 }}>
             coming soon — ask us about them
           </span>
         </div>
