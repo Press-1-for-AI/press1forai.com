@@ -26,8 +26,10 @@ defaults:
     shell: bash
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # The event is part of the group, and scheduled runs are never cancelled,
+  # so a push to main at 14:00 on a Monday cannot cancel the live check.
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 env:
   # The smoke test's only extra dependency, pinned to an exact version.
@@ -46,13 +48,15 @@ jobs:
         # not known, so both must build with the postcss override.
         node: [20, 22]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - run: npm audit --audit-level=high
+      # Once is enough (the same lockfile on both Node versions).
+      - if: matrix.node == 20
+        run: npm audit --audit-level=high
       - run: npx tsc --noEmit
       - run: npm run build
 
@@ -62,8 +66,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -73,18 +77,35 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox
       - name: Start the production server
         run: |
-          PORT=3000 HOSTNAME=127.0.0.1 npm start > server.log 2>&1 &
+          NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 node server.js > server.log 2>&1 &
+          echo $! > server.pid
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && exit 0; sleep 1; done
           cat server.log; exit 1
       - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ | tee smoke-chromium.txt
       - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --firefox | tee smoke-firefox.txt
+      # The day the owner fills the four privacy facts must not be the first
+      # time that path runs: build once more with test values (this checkout
+      # only, never committed) and run the same smoke test. Check 1d must
+      # then find /privacy linked, loading with no blank, and in the sitemap.
+      - name: Smoke test with the privacy facts filled (test values)
+        run: |
+          kill "$(cat server.pid)"
+          for i in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:3000/ || break; sleep 0.5; done
+          sed -i -e 's/updated: ""/updated: "TEST DATE"/' -e 's/legalName: ""/legalName: "TEST LLC"/' \
+                 -e 's/email: ""/email: "privacy-test@example.com"/' -e 's/retention: ""/retention: "TEST months"/' app/privacy/facts.ts
+          [ "$(grep -c 'TEST\|privacy-test@' app/privacy/facts.ts)" -ge 4 ]
+          npm run build
+          NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 node server.js > server-filled.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
+          node scripts/smoke-test.mjs http://127.0.0.1:3000/ | tee smoke-privacy-filled.txt
+          grep -q "^PASS privacy page linked" smoke-privacy-filled.txt
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: smoke-results
           path: |
             smoke-*.txt
-            server.log
+            server*.log
 
   live:
     # Weekly (and on demand): the click-through against the live site. This is
@@ -96,8 +117,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -106,7 +127,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node scripts/smoke-test.mjs https://press1forai.com/ --no-form | tee smoke-live.txt
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: smoke-live
           path: smoke-live.txt
