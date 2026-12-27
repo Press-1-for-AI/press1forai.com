@@ -18,6 +18,13 @@ on:
 permissions:
   contents: read
 
+# Explicit bash = "bash --noprofile --norc -eo pipefail {0}" (GitHub docs), so a
+# failing smoke test piped into tee still fails the step. The unspecified
+# default ("bash -e {0}") has no pipefail and would show green.
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
