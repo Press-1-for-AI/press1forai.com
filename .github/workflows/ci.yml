@@ -74,7 +74,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm i --no-save "playwright@${PLAYWRIGHT_VERSION}"
-      - run: npx playwright install --with-deps chromium firefox
+      - run: npx playwright install --with-deps chromium firefox webkit
       - name: Start the production server
         run: |
           NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 node server.js > server.log 2>&1 &
@@ -83,20 +83,28 @@ jobs:
           cat server.log; exit 1
       - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ | tee smoke-chromium.txt
       - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --firefox | tee smoke-firefox.txt
+      # WebKit is the engine behind Safari, but this is not Safari: the manual
+      # iPhone Safari + VoiceOver pass in RUNBOOK.md is still required.
+      - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --webkit | tee smoke-webkit.txt
       # The day the owner fills the four privacy facts must not be the first
       # time that path runs: build once more with test values (this checkout
       # only, never committed) and run the same smoke test. Check 1d must
       # then find /privacy linked, loading with no blank, and in the sitemap.
-      - name: Smoke test with the privacy facts filled (test values)
+      - name: Smoke test with the privacy facts filled (test values while any is empty)
         run: |
-          kill "$(cat server.pid)"
-          for i in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:3000/ || break; sleep 0.5; done
-          sed -i -e 's/updated: ""/updated: "TEST DATE"/' -e 's/legalName: ""/legalName: "TEST LLC"/' \
-                 -e 's/email: ""/email: "privacy-test@example.com"/' -e 's/retention: ""/retention: "TEST months"/' app/privacy/facts.ts
-          [ "$(grep -c 'TEST\|privacy-test@' app/privacy/facts.ts)" -ge 4 ]
-          npm run build
-          NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 node server.js > server-filled.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
+          F=app/privacy/facts.ts
+          if grep -qE '^ *(updated|legalName|email|retention): ""' "$F"; then
+            kill "$(cat server.pid)"
+            for i in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:3000/ || break; sleep 0.5; done
+            # Only empty fields get a test value; real values the owner wrote stay.
+            sed -i -E -e 's/^( *updated): ""/\1: "TEST DATE"/' -e 's/^( *legalName): ""/\1: "TEST LLC"/' \
+                      -e 's/^( *email): ""/\1: "privacy-test@example.com"/' -e 's/^( *retention): ""/\1: "TEST months"/' "$F"
+            if grep -qE '^ *(updated|legalName|email|retention): ""' "$F"; then echo "a privacy fact is still empty"; exit 1; fi
+            npm run build
+            NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 node server.js > server-filled.log 2>&1 &
+            for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
+          fi
+          # Filled (test values here, or the owner's real ones): the page must be linked and in the sitemap.
           node scripts/smoke-test.mjs http://127.0.0.1:3000/ | tee smoke-privacy-filled.txt
           grep -q "^PASS privacy page linked" smoke-privacy-filled.txt
       - if: always()
@@ -112,7 +120,10 @@ jobs:
     # the check that would have caught the dead app buttons. A failed run is
     # the alert (GitHub emails the person the repo's settings name for
     # scheduled-workflow failures; see RUNBOOK.md "Weekly click-through").
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # On the schedule only once the repository variable P1_LIVE_CHECKS is "on"
+    # (set right after the first deploy of this change, RUNBOOK.md), so it is
+    # not red every Monday before anything is live. On demand at any time.
+    if: (github.event_name == 'schedule' && vars.P1_LIVE_CHECKS == 'on') || github.event_name == 'workflow_dispatch'
     name: Live click-through (press1forai.com, no form)
     runs-on: ubuntu-latest
     timeout-minutes: 15
