@@ -155,6 +155,7 @@ let probeRan = true;
   probeRan = !probed || (await p.evaluate(() => window.__cspProbe === 1));
   await p.close();
 }
+const errorsAtCheck2 = errors.length;
 ok(errors.length === 0 && /'nonce-[^']+'/.test(scriptSrc) && !scriptSrc.includes("'unsafe-inline'") && !probeRan,
   `no page errors or CSP reports (${errors.length}); script-src uses a nonce, no 'unsafe-inline'; an injected inline script is blocked (${probeRan ? "it RAN, or the probe was not injected under a nonce CSP" : "blocked"}) ${errors.length ? JSON.stringify(errors.slice(0, 2)) : ""}`);
 
@@ -202,7 +203,7 @@ for (const w of [320, 640]) {
 //     sound button (WCAG 2.4.11), tap targets at least 24 px (WCAG 2.5.8),
 //     and the jump targets have a name for screen readers.
 {
-  const p = await browser.newPage({ viewport: { width: 320, height: 640 } });
+  const p = watch(await browser.newPage({ viewport: { width: 320, height: 640 } }));
   await p.goto(url, { waitUntil: "networkidle" });
   const hidden = [];
   for (let i = 0; i < 45; i++) {
@@ -257,7 +258,7 @@ for (const w of [320, 640]) {
 // 5. Form: success and error messages, Formspree intercepted.
 if (withForm) {
   for (const [status, expect] of [[200, /Got it/], [500, /Couldn't send/]]) {
-    const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const p = watch(await browser.newPage({ viewport: { width: 1280, height: 800 } }));
     let hit = false, sent = "";
     await p.route("https://formspree.io/**", (r) => {
       hit = true;
@@ -280,6 +281,11 @@ if (withForm) {
     await p.close();
   }
 }
+
+// 6. Page errors and CSP reports on the pages opened after check 2 (404,
+//    small phone, form pages): the same rule, checked at the end.
+const late = errors.length - errorsAtCheck2;
+ok(late === 0, `no page errors or CSP reports on the pages opened after check 2 (${late})${late ? " " + JSON.stringify(errors.slice(errorsAtCheck2, errorsAtCheck2 + 2)) : ""}`);
 
 await browser.close();
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
