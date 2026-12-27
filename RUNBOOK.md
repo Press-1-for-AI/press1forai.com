@@ -112,3 +112,10 @@ The smoke test is kept small on purpose. A new check replaces an old one or
 folds into it; it is not added on top. Each check exists to catch one real
 failure (dead buttons, unproven claims coming back, a hidden focus ring, a
 broken form, a broken CSP).
+
+## Notes on the CSP and the www redirect
+Next.js applies `next.config.ts` redirects before `middleware.ts`, so the
+`www.` 308 response has no Content-Security-Policy header (checked locally:
+`curl -sI -H "Host: www.press1forai.com" http://127.0.0.1:3000/`). That is
+fine: a redirect has no page to protect. Check the redirect by its status and
+`location` only.

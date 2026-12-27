@@ -116,9 +116,23 @@ ok(/sound off/i.test(soundLabel), "sound is off for a new visitor");
 ok(mp3 === 0, `music file not fetched while muted (${mp3} requests)`);
 // The CSP refuses inline scripts without the per-request nonce (middleware.ts),
 // and nothing on the page broke it.
+// Proof, not just the header: the same page with an inline script injected
+// (no nonce), served with its real headers, must not run that script.
 const scriptSrc = (csp.split(";").find((d) => d.trim().startsWith("script-src")) || "").trim();
-ok(errors.length === 0 && /'nonce-[^']+'/.test(scriptSrc) && !scriptSrc.includes("'unsafe-inline'"),
-  `no page errors or CSP reports (${errors.length}); script-src uses a nonce, no 'unsafe-inline' ${errors.length ? JSON.stringify(errors.slice(0, 2)) : ""}`);
+let probeRan = true;
+{
+  const p = await browser.newPage();
+  await p.route(url, async (r) => {
+    const res = await r.fetch();
+    const html = (await res.text()).replace("</body>", "<script>window.__cspProbe=1</script></body>");
+    await r.fulfill({ response: res, body: html });
+  });
+  await p.goto(url, { waitUntil: "networkidle" });
+  probeRan = await p.evaluate(() => window.__cspProbe === 1);
+  await p.close();
+}
+ok(errors.length === 0 && /'nonce-[^']+'/.test(scriptSrc) && !scriptSrc.includes("'unsafe-inline'") && !probeRan,
+  `no page errors or CSP reports (${errors.length}); script-src uses a nonce, no 'unsafe-inline'; an injected inline script is blocked (${probeRan ? "it RAN" : "blocked"}) ${errors.length ? JSON.stringify(errors.slice(0, 2)) : ""}`);
 
 // 3. Keyboard: skip link first, then a visible ring on every control.
 await page.goto(url, { waitUntil: "networkidle" });
