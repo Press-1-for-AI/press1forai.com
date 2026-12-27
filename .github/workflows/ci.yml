@@ -1,0 +1,105 @@
+# Build, type-check and click-through test on every pull request and on main,
+# plus a weekly click-through of the live site. Nothing here deploys, and the
+# form is never submitted for real (the smoke test intercepts Formspree; the
+# live run skips the form with --no-form).
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # Mondays 14:00 UTC (08:00 Central in winter): live click-through.
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The smoke test's only extra dependency, pinned to an exact version.
+  PLAYWRIGHT_VERSION: "1.63.0"
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    name: Build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The engines floor and the current LTS; the host's exact version is
+        # not known, so both must build with the postcss override.
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  smoke:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    name: Smoke test (local build, Chromium + Firefox)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm i --no-save "playwright@${PLAYWRIGHT_VERSION}"
+      - run: npx playwright install --with-deps chromium firefox
+      - name: Start the production server
+        run: |
+          PORT=3000 HOSTNAME=127.0.0.1 npm start > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ | tee smoke-chromium.txt
+      - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --firefox | tee smoke-firefox.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: |
+            smoke-*.txt
+            server.log
+
+  live:
+    # Weekly (and on demand): the click-through against the live site. This is
+    # the check that would have caught the dead app buttons. A failed run is
+    # the alert (GitHub emails the person the repo's settings name for
+    # scheduled-workflow failures; see RUNBOOK.md "Weekly click-through").
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    name: Live click-through (press1forai.com, no form)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save "playwright@${PLAYWRIGHT_VERSION}"
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/smoke-test.mjs https://press1forai.com/ --no-form | tee smoke-live.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-live
+          path: smoke-live.txt
