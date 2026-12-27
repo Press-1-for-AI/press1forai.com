@@ -1,10 +1,11 @@
 "use client";
 
 import ContactForm from "./ContactForm";
-import { PRIVACY_COMPLETE } from "@/app/privacy/facts";
 import { BG, INK, PINK, SUN } from "./constants";
 
-export default function CallSection() {
+// privacyLinked comes from the server (PartyLine), so the privacy facts file is
+// never bundled into this client component.
+export default function CallSection({ privacyLinked }: { privacyLinked: boolean }) {
   return (
     <section
       id="d2-call"
@@ -116,7 +117,7 @@ export default function CallSection() {
           forget you the moment you ask (just send a message through this
           form).
           {/* Linked only once the privacy page is complete (app/privacy/facts.ts). */}
-          {PRIVACY_COMPLETE && (
+          {privacyLinked && (
             <>
               {" "}details:{" "}
               <a href="/privacy" style={{ color: BG, textDecoration: "underline" }}>

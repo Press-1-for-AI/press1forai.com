@@ -1,3 +1,4 @@
+import { PRIVACY_COMPLETE } from "@/app/privacy/facts";
 import AppsSection from "./party-line/AppsSection";
 import CallSection from "./party-line/CallSection";
 import Footer from "./party-line/Footer";
@@ -27,7 +28,7 @@ export default function PartyLine() {
         <Marquee />
         <AppsSection />
         <ShieldSection />
-        <CallSection />
+        <CallSection privacyLinked={PRIVACY_COMPLETE} />
       </main>
       <Footer />
     </div>
