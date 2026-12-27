@@ -103,7 +103,10 @@ export default function Hero() {
           style={{
             background: PINK,
             color: BG,
-            padding: "0 12px",
+            // Bottom padding: with the headline's tight line height the tail of
+            // the "y" hung below the pink box, dark on the dark page, so the word
+            // read "actuallu". The box now covers it.
+            padding: "0 12px 0.18em",
             display: "inline-block",
             transform: "rotate(-1deg)",
           }}
