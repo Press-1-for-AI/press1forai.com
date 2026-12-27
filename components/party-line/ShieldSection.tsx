@@ -61,7 +61,10 @@ export default function ShieldSection() {
           margin: 0,
           fontWeight: 700,
           letterSpacing: "-0.04em",
-          lineHeight: 0.95,
+          // Was 0.95: the white box behind "double-edged" covered the tail of
+          // the "y" above it (white on white), so the line read "uour data".
+          // 1.2 keeps the box clear of the line above at 320-1280 px.
+          lineHeight: 1.2,
           color: INK,
         }}
       >
