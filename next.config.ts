@@ -30,18 +30,6 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  // One address: www.press1forai.com answers with the same page today, so
-  // send it to the bare domain (permanent redirect, path kept).
-  async redirects() {
-    return [
-      {
-        source: "/:path*",
-        has: [{ type: "host", value: "www.press1forai.com" }],
-        destination: "https://press1forai.com/:path*",
-        permanent: true,
-      },
-    ];
-  },
   async headers() {
     return [
       {
