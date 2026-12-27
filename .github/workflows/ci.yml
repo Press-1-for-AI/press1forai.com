@@ -81,32 +81,43 @@ jobs:
           echo $! > server.pid
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && exit 0; sleep 1; done
           cat server.log; exit 1
+      # Each browser run goes ahead even if an earlier one failed, so one
+      # failing check (for example the form-label check while PR #18 is not
+      # merged) does not hide the others. The job still fails.
       - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ | tee smoke-chromium.txt
-      - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --firefox | tee smoke-firefox.txt
+      - if: ${{ !cancelled() }}
+        run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --firefox | tee smoke-firefox.txt
       # WebKit is the engine behind Safari, but this is not Safari: the manual
       # iPhone Safari + VoiceOver pass in RUNBOOK.md is still required.
-      - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --webkit | tee smoke-webkit.txt
+      - if: ${{ !cancelled() }}
+        run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --webkit | tee smoke-webkit.txt
       # The day the owner fills the four privacy facts must not be the first
       # time that path runs: build once more with test values (this checkout
       # only, never committed) and run the same smoke test. Check 1d must
       # then find /privacy linked, loading with no blank, and in the sitemap.
       - name: Smoke test with the privacy facts filled (test values while any is empty)
+        if: ${{ !cancelled() }}
         run: |
           F=app/privacy/facts.ts
-          if grep -qE '^ *(updated|legalName|email|retention): ""' "$F"; then
+          if grep -qE '^ *(updated|legalName|email|retention): ""' "$F" || grep -q 'PRIVACY_OWNER_APPROVED = false' "$F"; then
             kill "$(cat server.pid)"
             for i in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:3000/ || break; sleep 0.5; done
             # Only empty fields get a test value; real values the owner wrote stay.
             sed -i -E -e 's/^( *updated): ""/\1: "TEST DATE"/' -e 's/^( *legalName): ""/\1: "TEST LLC"/' \
                       -e 's/^( *email): ""/\1: "privacy-test@example.com"/' -e 's/^( *retention): ""/\1: "TEST months"/' "$F"
+            sed -i 's/PRIVACY_OWNER_APPROVED = false/PRIVACY_OWNER_APPROVED = true/' "$F"
             if grep -qE '^ *(updated|legalName|email|retention): ""' "$F"; then echo "a privacy fact is still empty"; exit 1; fi
+            grep -q 'PRIVACY_OWNER_APPROVED = true' "$F" || { echo "approval flag not set in the test copy"; exit 1; }
             npm run build
             NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 node server.js > server-filled.log 2>&1 &
             for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
           fi
-          # Filled (test values here, or the owner's real ones): the page must be linked and in the sitemap.
-          node scripts/smoke-test.mjs http://127.0.0.1:3000/ | tee smoke-privacy-filled.txt
+          # Filled and approved (test values here, or the owner's real ones): the
+          # page must be linked and in the sitemap, and the whole run must pass.
+          set +e; node scripts/smoke-test.mjs http://127.0.0.1:3000/ > smoke-privacy-filled.txt; rc=$?; set -e
+          cat smoke-privacy-filled.txt
           grep -q "^PASS privacy page linked" smoke-privacy-filled.txt
+          exit "$rc"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
