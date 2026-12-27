@@ -33,12 +33,17 @@ const nextConfig: NextConfig = {
   // The nonce CSP (middleware.ts) makes every page render per request. For a
   // page rendered per request, Next.js 15.2+ streams the <title>, description,
   // canonical and Open Graph tags into <body> for every visitor except a fixed
-  // list of bots ("streaming metadata"). Browsers then move them into <head>
-  // with JavaScript, and Next.js says Googlebot reads them, but the first HTML
-  // no longer has them in <head> (main, prebuilt, does): tools and link
-  // previewers that read only the first HTML miss them. This setting matches
-  // every user agent, so every visitor gets them in <head> again. Our metadata
-  // is static (no generateMetadata), so no response waits on it.
+  // list of bots ("streaming metadata"). Googlebot is not on that list (Next.js
+  // treats it as a bot that runs JavaScript). Tested Dec 27 on the build
+  // before this setting: for a desktop Chrome user agent, Googlebot/2.1 and
+  // Lighthouse's mobile Chrome user agent, the tags were in <body> of the first
+  // HTML, and in Chrome they were still in <body> after the page had loaded
+  // and run its JavaScript. main (prebuilt) has them in <head>. This setting
+  // matches every user agent, so every visitor gets them in <head> again.
+  // Our metadata is static (no generateMetadata), so no response waits on it
+  // (local median time to first byte 8.8 ms before, 8.6 ms after).
+  // If a page ever adds generateMetadata, every request for that page will
+  // wait for it before any HTML is sent: keep it fast, or narrow this pattern.
   // https://nextjs.org/docs/app/api-reference/config/next-config-js/htmlLimitedBots
   // ("Disabling"). The smoke test checks the tags are in <head>.
   htmlLimitedBots: /.*/,
