@@ -73,11 +73,15 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
       </div>
       <h3
         style={{
-          fontSize: featured ? 44 : 30,
+          // 12.5vw is 44px at 352px wide, so 352px and up is unchanged; at 320 the
+          // featured title is 40px and still fits on one line. Under user text
+          // spacing (WCAG 1.4.12) a long name may then break.
+          fontSize: featured ? "min(44px, 12.5vw)" : 30,
           margin: "20px 0 4px",
           fontWeight: 700,
           letterSpacing: "-0.03em",
           lineHeight: 0.95,
+          overflowWrap: "anywhere",
         }}
       >
         {a.name}
@@ -196,7 +200,9 @@ export default function AppsSection() {
         </h2>
       </div>
 
-      <div style={{ display: "grid", gap: 24 }}>
+      {/* minmax(0, 1fr): the column may not grow wider than the section, so a
+          card never pushes the page sideways (WCAG 1.4.12 at 320px). */}
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 24 }}>
         <div
           style={{
             display: "grid",

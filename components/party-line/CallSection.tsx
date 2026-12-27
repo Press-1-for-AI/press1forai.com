@@ -34,11 +34,15 @@ export default function CallSection({ privacyLinked }: { privacyLinked: boolean 
         <h2
           id="d2-call-title"
           style={{
-            fontSize: "clamp(56px, 10vw, 140px)",
+            // Below 373px wide the size drops from 56px to 15vw (48px at 320) so
+            // "something" fits on one line; 373px and up is unchanged. Under
+            // user text spacing (WCAG 1.4.12) a long word may then break.
+            fontSize: "clamp(min(15vw, 56px), 10vw, 140px)",
             margin: 0,
             fontWeight: 700,
             letterSpacing: "-0.04em",
             lineHeight: 0.9,
+            overflowWrap: "anywhere",
           }}
         >
           let&apos;s make
