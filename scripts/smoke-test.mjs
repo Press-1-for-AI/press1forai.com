@@ -4,7 +4,7 @@
 //
 //   npm i --no-save playwright && npx playwright install chromium
 //   npm run build && npm start            # in another terminal (port 3000)
-//   npm run test:smoke                    # or: node scripts/smoke-test.mjs URL [--no-form]
+//   npm run test:smoke                    # or: node scripts/smoke-test.mjs URL [--no-form] [--firefox]
 //
 // The form check intercepts Formspree, so nothing is ever sent.
 // Use --no-form against the live site if you only want the click-through.
@@ -12,9 +12,10 @@
 const url = process.argv.find((a) => /^https?:\/\//.test(a)) || "http://127.0.0.1:3000/";
 const withForm = !process.argv.includes("--no-form");
 
-let chromium;
+const engine = process.argv.includes("--firefox") ? "firefox" : "chromium";
+let launcher;
 try {
-  ({ chromium } = await import("playwright"));
+  launcher = (await import("playwright"))[engine];
 } catch {
   console.error("Playwright is not installed: npm i --no-save playwright && npx playwright install chromium");
   process.exit(2);
@@ -26,13 +27,15 @@ const ok = (cond, msg) => {
   if (!cond) fails++;
 };
 
-const browser = await chromium.launch();
+const browser = await launcher.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 let mp3 = 0;
 page.on("request", (r) => r.url().endsWith(".mp3") && mp3++);
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
-await page.goto(url, { waitUntil: "networkidle" });
+page.on("console", (m) => /content.security.policy/i.test(m.text()) && errors.push(m.text()));
+const first = await page.goto(url, { waitUntil: "networkidle" });
+const csp = (await first.allHeaders())["content-security-policy"] || "";
 const loadedAt = Date.now();
 
 // 1. Every call to action is a real link to a section that exists, and
@@ -111,7 +114,11 @@ for (const [i, c] of ctas.entries()) {
 const soundLabel = await page.$eval("button[aria-label*='turn sound']", (b) => b.innerText).catch(() => "(sound button not found)");
 ok(/sound off/i.test(soundLabel), "sound is off for a new visitor");
 ok(mp3 === 0, `music file not fetched while muted (${mp3} requests)`);
-ok(errors.length === 0, `no page errors (${errors.length})`);
+// The CSP refuses inline scripts without the per-request nonce (middleware.ts),
+// and nothing on the page broke it.
+const scriptSrc = (csp.split(";").find((d) => d.trim().startsWith("script-src")) || "").trim();
+ok(errors.length === 0 && /'nonce-[^']+'/.test(scriptSrc) && !scriptSrc.includes("'unsafe-inline'"),
+  `no page errors or CSP reports (${errors.length}); script-src uses a nonce, no 'unsafe-inline' ${errors.length ? JSON.stringify(errors.slice(0, 2)) : ""}`);
 
 // 3. Keyboard: skip link first, then a visible ring on every control.
 await page.goto(url, { waitUntil: "networkidle" });
