@@ -10,14 +10,15 @@ body {
   box-sizing: border-box;
 }
 
-/* Keyboard users must see where they are. Inputs set outline: none inline
-   (ContactForm, a gated file), so this needs !important to win. Two colors:
-   white ring + dark halo, visible on the black, yellow and lime areas. */
+/* Keyboard users must see where they are. Two colors: white ring + dark
+   halo, visible on the black, yellow and lime areas. The halo keeps
+   !important because some buttons and links set an inline box-shadow
+   (their offset "sticker" shadow); no control sets an inline outline. */
 input:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #ffffff !important;
+  outline: 3px solid #ffffff;
   outline-offset: 2px;
   box-shadow: 0 0 0 6px #0f0f0f !important;
 }

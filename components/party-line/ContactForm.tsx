@@ -70,9 +70,9 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
       play("chime");
       setSent(true);
     } catch {
-      setError(
-        "Couldn't send. Try again in a moment or email us directly.",
-      );
+      // Was "...or email us directly." with no address anywhere on the site.
+      // OWNER: add a contact address here if you want one shown.
+      setError("Couldn't send. Please try again in a moment.");
     } finally {
       setBusy(false);
     }
@@ -97,12 +97,17 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
     padding: "12px 14px",
     fontSize: 14,
     fontFamily: t.font,
-    outline: "none",
+    // No outline: "none" here: the focus ring in globals.css must show.
   };
 
   if (sent) {
     return (
       <div
+        // Focus moves here and screen readers announce it, because the form
+        // the visitor was in has just been replaced by this message.
+        role="status"
+        tabIndex={-1}
+        ref={(el) => el?.focus()}
         style={{
           padding: 28,
           border: `1.5px solid ${t.accent}`,
@@ -114,11 +119,13 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
       >
         <div style={{ fontSize: 32, marginBottom: 10 }}>📞</div>
         <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>
-          Got it. We&apos;ll ring back.
+          Got it. We&apos;ll get back to you by email.
         </div>
+        {/* Was "We'll ring back. Usually within one business day.": the form
+            asks for no phone number, and nobody has agreed to a reply time.
+            OWNER: add a reply time here once the person answering agrees. */}
         <div style={{ color: t.fgDim, fontSize: 14 }}>
-          Usually within one business day. Check your spam if you don&apos;t
-          hear from us.
+          Check your spam folder if you don&apos;t hear from us.
         </div>
       </div>
     );
