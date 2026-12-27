@@ -84,7 +84,14 @@ for (const [i, c] of ctas.entries()) {
 {
   const html = await page.content();
   const back = ["security layer", "dossier", "3 apps shipped", "100+ puzzles", "multiplayer mode", "real certs", "get on the list", "waitlist", "get paid"].filter((t) => html.toLowerCase().includes(t));
-  ok(back.length === 0, `removed claims are not on the page or in its tags ${back.length ? JSON.stringify(back) : ""}`);
+  // The same tags must be in the <head> of the first HTML a plain client gets
+  // (no JavaScript run): Next.js streams them into <body> for pages rendered
+  // per request unless next.config.ts sets htmlLimitedBots.
+  const raw = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (smoke test)" } }).then((r) => r.text(), () => "");
+  const head = raw.slice(0, Math.max(0, raw.indexOf("</head>")));
+  const notInHead = ["<title>", 'name="description"', 'rel="canonical"', 'property="og:title"'].filter((t) => !head.includes(t));
+  ok(back.length === 0 && notInHead.length === 0,
+    `removed claims are not on the page or in its tags; the tags are in the first HTML's <head> ${back.length ? JSON.stringify(back) : ""}${notInHead.length ? ` (not in <head>: ${notInHead.join(", ")})` : ""}`);
 }
 
 // 1c. The hero counts match the badges on the app cards.
