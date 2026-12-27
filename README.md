@@ -35,7 +35,12 @@ phones, and the form with Formspree intercepted so nothing is sent):
 npm i --no-save playwright && npx playwright install chromium
 npm run build && npm start        # terminal 1
 npm run test:smoke                # terminal 2 (or: node scripts/smoke-test.mjs https://press1forai.com/ --no-form)
+node scripts/smoke-test.mjs --firefox   # the same checks in Firefox (npx playwright install firefox)
 ```
+
+CI (`.github/workflows/ci.yml`) runs the build on Node 20 and 22 and this
+test in Chromium and Firefox on every pull request, and the live
+click-through every Monday.
 
 Deploy checks and rollback steps: see `RUNBOOK.md`.
 

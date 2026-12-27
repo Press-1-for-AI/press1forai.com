@@ -7,8 +7,9 @@ before merging anything:** if Hostinger pulls on push, merging to `main` is
 the deploy.
 
 ## Before each deploy (or merge to `main`)
-1. `npm ci && npm run build`, then `npm start` and `npm run test:smoke`
-   (all checks must pass).
+1. CI on the pull request is green (build on Node 20 and 22, `npm audit`,
+   `tsc`, smoke test in Chromium and Firefox). Locally the same:
+   `npm ci && npm run build`, then `npm start` and `npm run test:smoke`.
 2. Note the commit that is live right now (Hostinger's deployment history, or
    `git log -1 main`). That commit is the rollback target.
 
@@ -18,6 +19,25 @@ the deploy.
   focus rings and small-phone fit; never sends the form).
 - `curl -sI https://press1forai.com/robots.txt` and `/sitemap.xml`: 200.
 - Open the site on a phone and press one app card.
+
+## Order for PR #18 and PR #20
+#18 (form labels, marquee pause) is merged first, then #20. #18 alone does
+not stop the hero shapes (only #20 does), so both must go live in **one
+deploy**: if deploys are by hand, merge both, then deploy once; if Hostinger
+publishes every push to `main`, merge #20 straight after #18, in the same
+sitting, and run the after-deploy checks once both are live. Either way the
+live site is never worse than today (the shapes move on it now).
+
+## After the first deploy with the new CSP
+The Content-Security-Policy is now set per request with a nonce
+(`middleware.ts`). On the live site, open the home page and the browser
+console: no "Content Security Policy" errors, the sound button and the app
+links work, and `curl -sI https://press1forai.com/` shows `script-src` with
+`'nonce-` and without `'unsafe-inline'`. If the page is broken by the CSP,
+revert the one commit whose message starts "GATED: nonce-based CSP" (that
+also brings back the old fixed CSP) and deploy again.
+Also: `curl -sI https://www.press1forai.com/` must answer 308 with
+`location: https://press1forai.com/`.
 
 ## Roll back
 - Fastest: in Hostinger's Node.js dashboard, redeploy the previous
@@ -34,13 +54,22 @@ the deploy.
   page, an error page) is an alert. A check for 200 and an `<h1>` alone is
   not enough: a host's bot-check page can pass it.
 
-## Weekly
-- Run the after-deploy smoke test against the live site; on any FAIL, alert
-  the site manager.
-- Run it from the machine that will run it every week, once, before relying
-  on it: Hostinger already answers Lighthouse's headless Chrome with 403, so
-  check the runner gets 200. If it is blocked, ask Hostinger to allow that
-  machine's address, or run the check from another network.
+## Weekly click-through (CI, from the day this is on `main`)
+- `.github/workflows/ci.yml` runs the smoke test against the live site every
+  Monday at 14:00 UTC with `--no-form` (it never sends the form). A failed
+  run is the alert. GitHub's docs (checked Dec 27, 2026): "Notifications for
+  scheduled workflows are sent to the user who last modified the cron syntax
+  in the workflow file." Confirm that person has Actions failure emails on,
+  and write who it is here: [person who gets the alert].
+- It fails until #20 is deployed (today's live site fails 13 checks): run it
+  once by hand (Actions tab, "Run workflow") right after the deploy and
+  write the date here: [date of first green live run].
+- Hostinger answers Lighthouse's headless Chrome with 403. If the live job
+  fails with a 403 from GitHub's runners, ask Hostinger to allow them, or run
+  the same command from another machine.
+- "In a public repository, scheduled workflows are automatically disabled
+  when no repository activity has occurred in 60 days" (same page). The
+  heartbeat below catches that.
 - The form is only proven with Formspree intercepted. Until the weekly test
   message (one marked message through the real form, owner's yes needed,
   checked in the inbox) is running, "the form works" is not monitored.
@@ -70,3 +99,16 @@ Webmaster Tools (URL inspection) after deploy, and ask Hostinger to allow
 verified search crawlers if it is blocked. Re-test after any Hostinger
 security setting change:
 `curl -s -o /dev/null -w '%{http_code}\n' -A 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)' https://press1forai.com/`
+
+## Accessibility claim
+Automated checks pass (axe 0 with #18 and #20, the smoke test's keyboard,
+focus, reflow and target-size checks). **WCAG 2.2 AA is not claimed** until
+a manual pass is written here: one iPhone Safari pass and one VoiceOver (or
+NVDA) pass of the skip link, menu, app links, form (labels, error, thank-you
+focus), sound button and 404. Date and who: [date and name of the manual pass].
+
+## Adding checks
+The smoke test is kept small on purpose. A new check replaces an old one or
+folds into it; it is not added on top. Each check exists to catch one real
+failure (dead buttons, unproven claims coming back, a hidden focus ring, a
+broken form, a broken CSP).
