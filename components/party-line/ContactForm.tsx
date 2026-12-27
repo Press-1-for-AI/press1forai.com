@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { play } from "@/lib/sounds";
+import { useEffect } from "react";
 
 const ENDPOINT = "https://formspree.io/f/xyklondq";
 
@@ -42,6 +43,22 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
 
   const toggleInterest = (id: string) =>
     setInterests((x) => ({ ...x, [id]: !x[id] }));
+
+  // "ask about <app> →" on an app card announces the app (AppsSection), so
+  // the form arrives with that app already picked (or "Other" for apps not in
+  // the list) and an empty message box starts with "About <app>: ". It only
+  // adds a pick, never removes one. Without JavaScript the link still jumps
+  // here and nothing is pre-filled.
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const app = (e as CustomEvent<string>).detail;
+      const hit = INTERESTS.find((i) => i.label === app);
+      setInterests((x) => ({ ...x, [hit ? hit.id : "other"]: true }));
+      if (!hit) setMsg((m) => m || `About ${app}: `);
+    };
+    window.addEventListener("p1:ask-about", onAsk);
+    return () => window.removeEventListener("p1:ask-about", onAsk);
+  }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
