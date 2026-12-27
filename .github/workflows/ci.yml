@@ -129,8 +129,9 @@ jobs:
   live:
     # Weekly (and on demand): the click-through against the live site. This is
     # the check that would have caught the dead app buttons. A failed run is
-    # the alert (GitHub emails the person the repo's settings name for
-    # scheduled-workflow failures; see RUNBOOK.md "Weekly click-through").
+    # the alert: the alert-webmaster job below emails webmaster@. GitHub also
+    # emails whoever last edited the cron line (see RUNBOOK.md "Weekly
+    # click-through").
     # On the schedule only once the repository variable P1_LIVE_CHECKS is "on"
     # (set right after the first deploy of this change, RUNBOOK.md), so it is
     # not red every Monday before anything is live. On demand at any time.
@@ -153,3 +154,26 @@ jobs:
         with:
           name: smoke-live
           path: smoke-live.txt
+
+  # Emails webmaster@ when a job above fails outside a pull request (after a
+  # merge to main, or on the schedule). IT alerts go to webmaster@, never the
+  # owner's inbox. Needs the ALERT_RESEND_KEY secret (a send-only Resend key);
+  # without it, or if the send fails, this job fails loudly. GitHub's own
+  # failure email still goes to whoever triggered the run or last edited the
+  # cron line; that is a setting on that GitHub account, not in this file.
+  alert-webmaster:
+    needs: [build, smoke, live]
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Email webmaster@
+        env:
+          ALERT_RESEND_KEY: ${{ secrets.ALERT_RESEND_KEY }}
+          ALERT_TO: ${{ vars.ALERT_TO }}
+          ALERT_FROM: ${{ vars.ALERT_FROM }}
+        run: bash .github/scripts/alert-webmaster.sh
