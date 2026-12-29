@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import { play } from "@/lib/sounds";
 import { useEffect, useRef } from "react";
 
@@ -40,6 +40,14 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
   const [sent, setSent] = useState(false);
 
   const t = theme;
+  const uid = useId();
+  const ids = {
+    interests: `${uid}-interests`,
+    name: `${uid}-name`,
+    email: `${uid}-email`,
+    message: `${uid}-message`,
+    error: `${uid}-error`,
+  };
 
   const toggleInterest = (id: string) =>
     setInterests((x) => ({ ...x, [id]: !x[id] }));
@@ -184,11 +192,14 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
       />
 
       <div>
-        <label style={labelStyle}>
+        <div id={ids.interests} style={labelStyle}>
           What are you interested in?{" "}
-          <span style={{ color: t.err }}>*</span>
-        </label>
+          <span style={{ color: t.err }} aria-hidden="true">*</span>
+          <span className="d2-sr-only"> (required, pick at least one)</span>
+        </div>
         <div
+          role="group"
+          aria-labelledby={ids.interests}
           style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
@@ -201,6 +212,7 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
               <button
                 key={i.id}
                 type="button"
+                aria-pressed={on}
                 onClick={() => {
                   toggleInterest(i.id);
                   play("softClick");
@@ -253,18 +265,24 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
         }}
       >
         <div>
-          <label style={labelStyle}>Your name</label>
+          <label htmlFor={ids.name} style={labelStyle}>Your name</label>
           <input
+            id={ids.name}
+            name="name"
+            autoComplete="name"
             style={inputStyle}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
         <div>
-          <label style={labelStyle}>
-            Email <span style={{ color: t.err }}>*</span>
+          <label htmlFor={ids.email} style={labelStyle}>
+            Email <span style={{ color: t.err }} aria-hidden="true">*</span>
           </label>
           <input
+            id={ids.email}
+            name="email"
+            autoComplete="email"
             required
             type="email"
             style={inputStyle}
@@ -275,8 +293,10 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
       </div>
 
       <div>
-        <label style={labelStyle}>Message</label>
+        <label htmlFor={ids.message} style={labelStyle}>Message</label>
         <textarea
+          id={ids.message}
+          name="message"
           rows={4}
           style={{ ...inputStyle, resize: "vertical" }}
           value={msg}
@@ -287,6 +307,8 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
 
       {error && (
         <div
+          id={ids.error}
+          role="alert"
           style={{
             color: t.err,
             fontSize: 13,
