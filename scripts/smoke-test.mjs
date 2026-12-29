@@ -248,7 +248,8 @@ for (const w of [390, 1280]) {
     for (const el of document.querySelectorAll("body *")) {
       if (el.closest("[aria-hidden=true]") || ![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
       const cs = getComputedStyle(el), r = el.getBoundingClientRect();
-      if (!r.width || cs.visibility === "hidden") continue;
+      // Screen-reader-only text (1 px box, clipped) is not visible: skip it.
+      if (r.width <= 1 || r.height <= 1 || cs.visibility === "hidden") continue;
       // Backgrounds are blended up to the first solid one (white page if none);
       // an image, blend mode or opacity on the way cannot be measured: fails.
       const layers = []; let odd = false;
