@@ -59,3 +59,34 @@ body {
 .d2-bob {
   animation: d2-bob 3.8s ease-in-out infinite;
 }
+
+/* Visible only to screen readers. */
+.d2-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.d2-marquee-toggle:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Respect the "reduce motion" setting on phones and computers. */
+@media (prefers-reduced-motion: reduce) {
+  .d2-marquee,
+  .d2-spin-cw,
+  .d2-spin-ccw,
+  .d2-bob {
+    animation: none;
+  }
+  .d2-marquee-toggle {
+    display: none;
+  }
+}
