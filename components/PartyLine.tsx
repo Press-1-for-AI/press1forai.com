@@ -1,3 +1,4 @@
+import { PRIVACY_COMPLETE } from "@/app/privacy/facts";
 import AppsSection from "./party-line/AppsSection";
 import CallSection from "./party-line/CallSection";
 import Footer from "./party-line/Footer";
@@ -17,12 +18,18 @@ export default function PartyLine() {
         fontFamily: "inherit",
       }}
     >
+      <a className="d2-skip" href="#main">
+        skip to content
+      </a>
       <Nav />
-      <Hero />
-      <Marquee />
-      <AppsSection />
-      <ShieldSection />
-      <CallSection />
+      {/* One "main" area so screen-reader users can jump past the menu. */}
+      <main id="main" tabIndex={-1} style={{ outline: "none" }}>
+        <Hero />
+        <Marquee />
+        <AppsSection />
+        <ShieldSection />
+        <CallSection privacyLinked={PRIVACY_COMPLETE} />
+      </main>
       <Footer />
     </div>
   );

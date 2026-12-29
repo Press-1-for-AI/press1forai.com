@@ -1,72 +1,9 @@
 "use client";
 
 import { play } from "@/lib/sounds";
-import { BG, CYAN, INK, IRIS, LIME, PINK, SUN } from "./constants";
-
-type Status = "live" | "beta" | "pre-alpha";
-
-type App = {
-  name: string;
-  sub: string;
-  blurb: string;
-  color: string;
-  num: string;
-  bullets: string[];
-  status: Status;
-};
-
-const APPS: App[] = [
-  {
-    name: "Anonyme",
-    sub: "big-tech anonymizer",
-    blurb:
-      "confuse the algorithm. feed google, meta & co. just enough noise that their dossier on you goes fuzzy.",
-    color: PINK,
-    num: "01",
-    bullets: ["algorithm confuser", "runs on a schedule", "keeps a receipt"],
-    status: "live",
-  },
-  {
-    name: "The Button Game",
-    sub: "prompt-injection bootcamp",
-    blurb:
-      "a game that teaches your team how NOT to get tricked by sneaky prompts. it's more fun than it sounds.",
-    color: IRIS,
-    num: "02",
-    bullets: ["100+ puzzles", "multiplayer mode", "real certs"],
-    status: "beta",
-  },
-  {
-    name: "Stockit",
-    sub: "inventory hero · coming soon",
-    blurb:
-      "an AI that WILL reorder at 3am, negotiate with suppliers, and still make you look smart in standup. we're building it. get on the list.",
-    color: SUN,
-    num: "03",
-    bullets: ["auto-reorder", "supplier chat", "nightly brief"],
-    status: "pre-alpha",
-  },
-  {
-    name: "Mineme",
-    sub: "monetize your own data · coming soon",
-    blurb:
-      "pick exactly what you'll expose for AI training — and get paid for it. your data, your call, your cut.",
-    color: LIME,
-    num: "04",
-    bullets: ["granular consent", "pay-per-expose", "walk away anytime"],
-    status: "pre-alpha",
-  },
-  {
-    name: "Tiny Limp",
-    sub: "linux productivity for everyone · coming soon",
-    blurb:
-      "democratizing linux productivity apps for the masses. the power of penguin, finally without the PhD.",
-    color: CYAN,
-    num: "05",
-    bullets: ["zero-config", "works for grandma", "still actually linux"],
-    status: "pre-alpha",
-  },
-];
+import { jumpTo } from "./jump";
+import { BG, INK, LIME, PINK, SUN } from "./constants";
+import { APPS, type App, type Status } from "./apps-data";
 
 const STATUS_BG: Record<Status, string> = {
   live: LIME,
@@ -94,7 +31,6 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
         boxShadow: `10px 10px 0 ${a.color}`,
         padding: featured ? 36 : 24,
         transition: "transform 0.2s",
-        cursor: "pointer",
         display: "flex",
         flexDirection: "column",
       }}
@@ -104,6 +40,8 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          flexWrap: "wrap",
+          gap: 8,
         }}
       >
         <span
@@ -123,7 +61,8 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
             fontSize: 10,
             fontWeight: 700,
             letterSpacing: "0.2em",
-            color: INK,
+            // Dark text: white on lime/yellow/pink was 1.2-3.4:1 (WCAG AA needs 4.5:1).
+            color: BG,
             background: STATUS_BG[a.status],
             padding: "3px 8px",
             border: `2px solid ${INK}`,
@@ -134,11 +73,15 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
       </div>
       <h3
         style={{
-          fontSize: featured ? 44 : 30,
+          // 12.5vw is 44px at 352px wide, so 352px and up is unchanged; at 320 the
+          // featured title is 40px and still fits on one line. Under user text
+          // spacing (WCAG 1.4.12) a long name may then break.
+          fontSize: featured ? "min(44px, 12.5vw)" : 30,
           margin: "20px 0 4px",
           fontWeight: 700,
           letterSpacing: "-0.03em",
           lineHeight: 0.95,
+          overflowWrap: "anywhere",
         }}
       >
         {a.name}
@@ -173,20 +116,32 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
           gap: 4,
         }}
       >
+        {a.status === "pre-alpha" && (
+          <li style={{ fontSize: 12, color: INK, fontWeight: 700, letterSpacing: "0.1em" }}>
+            PLANNED:
+          </li>
+        )}
         {a.bullets.map((b) => (
           <li key={b} style={{ fontSize: 12, color: INK, fontWeight: 600 }}>
             → {b}
           </li>
         ))}
       </ul>
-      <button
-        type="button"
+      {/* Until each app has its own page, this goes to the contact form. */}
+      <a
+        href="#d2-call"
         onClick={(e) => {
           e.stopPropagation();
           play("chime");
+          jumpTo(e, "d2-call");
+          // The contact form picks this app for the visitor (ContactForm).
+          window.dispatchEvent(new CustomEvent("p1:ask-about", { detail: a.name }));
         }}
         style={{
           marginTop: 20,
+          display: "block",
+          textAlign: "center",
+          textDecoration: "none",
           width: "100%",
           background: a.color,
           border: `2px solid ${INK}`,
@@ -198,8 +153,8 @@ function Card({ a, featured }: { a: App; featured: boolean }) {
           fontFamily: "inherit",
         }}
       >
-        {a.status === "pre-alpha" ? "join waitlist →" : "try it →"}
-      </button>
+        ask about {a.name} →
+      </a>
     </div>
   );
 }
@@ -208,7 +163,10 @@ export default function AppsSection() {
   return (
     <section
       id="d2-apps"
+      tabIndex={-1}
+      aria-labelledby="d2-apps-title"
       style={{
+        outline: "none",
         padding: "100px 32px",
         background: INK,
         color: BG,
@@ -225,12 +183,14 @@ export default function AppsSection() {
       >
         <span style={{ fontWeight: 700, fontSize: 18 }}>[ apps ]</span>
         <h2
+          id="d2-apps-title"
           style={{
             fontSize: "clamp(40px, 7vw, 72px)",
             margin: 0,
             fontWeight: 700,
             letterSpacing: "-0.04em",
             lineHeight: 1,
+            overflowWrap: "anywhere", // WCAG 1.4.12 (see Hero.tsx)
           }}
         >
           five things
@@ -240,11 +200,13 @@ export default function AppsSection() {
         </h2>
       </div>
 
-      <div style={{ display: "grid", gap: 24 }}>
+      {/* minmax(0, 1fr): the column may not grow wider than the section, so a
+          card never pushes the page sideways (WCAG 1.4.12 at 320px). */}
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 24 }}>
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))",
             gap: 24,
           }}
         >
@@ -266,7 +228,7 @@ export default function AppsSection() {
           <span
             style={{
               background: PINK,
-              color: INK,
+              color: BG,
               padding: "4px 12px",
               border: `2px solid ${INK}`,
               fontWeight: 700,
@@ -276,14 +238,16 @@ export default function AppsSection() {
           >
             ⏳ ON THE LINE
           </span>
-          <span style={{ fontSize: 14, color: INK, fontWeight: 600 }}>
-            coming soon — get on the waitlist
+          {/* Was color INK (white) on this white section: the line was invisible
+              (1:1 contrast). Dark text on white is 19:1. */}
+          <span style={{ fontSize: 14, color: BG, fontWeight: 600 }}>
+            coming soon — ask us about them
           </span>
         </div>
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))",
             gap: 20,
           }}
         >

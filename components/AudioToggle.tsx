@@ -69,8 +69,9 @@ export default function AudioToggle({
   return (
     <button
       onClick={toggle}
-      aria-pressed={!muted}
-      aria-label={muted ? "Turn sound on" : "Turn sound off"}
+      // The spoken name starts with the visible words (WCAG 2.5.3), then says
+      // what pressing it does.
+      aria-label={muted ? "Sound off, turn sound on" : "Sound on, turn sound off"}
       style={{
         position: "fixed",
         ...pos,

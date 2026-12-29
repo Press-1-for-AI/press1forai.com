@@ -3,11 +3,16 @@
 import ContactForm from "./ContactForm";
 import { BG, INK, PINK, SUN } from "./constants";
 
-export default function CallSection() {
+// privacyLinked comes from the server (PartyLine), so the privacy facts file is
+// never bundled into this client component.
+export default function CallSection({ privacyLinked }: { privacyLinked: boolean }) {
   return (
     <section
       id="d2-call"
+      tabIndex={-1}
+      aria-labelledby="d2-call-title"
       style={{
+        outline: "none",
         padding: "100px 32px",
         background: SUN,
         color: BG,
@@ -27,12 +32,17 @@ export default function CallSection() {
           [ dial us up ]
         </div>
         <h2
+          id="d2-call-title"
           style={{
-            fontSize: "clamp(56px, 10vw, 140px)",
+            // Below 373px wide the size drops from 56px to 15vw (48px at 320) so
+            // "something" fits on one line; 373px and up is unchanged. Under
+            // user text spacing (WCAG 1.4.12) a long word may then break.
+            fontSize: "clamp(min(15vw, 56px), 10vw, 140px)",
             margin: 0,
             fontWeight: 700,
             letterSpacing: "-0.04em",
             lineHeight: 0.9,
+            overflowWrap: "anywhere",
           }}
         >
           let&apos;s make
@@ -78,7 +88,8 @@ export default function CallSection() {
               accent: PINK,
               border: INK,
               btnBg: PINK,
-              btnFg: INK,
+              // Dark text on pink: white was 3.4:1, dark is 5.6:1 (AA).
+              btnFg: BG,
               font: "inherit",
               radius: 0,
               labelCase: "lowercase",
@@ -107,7 +118,18 @@ export default function CallSection() {
             formspree
           </a>
           . we don&apos;t share it, sell it, or train AI on it — and we&apos;ll
-          forget you the moment you ask.
+          forget you the moment you ask (just send a message through this
+          form).
+          {/* Linked only once the privacy page is complete (app/privacy/facts.ts). */}
+          {privacyLinked && (
+            <>
+              {" "}details:{" "}
+              <a href="/privacy" style={{ color: BG, textDecoration: "underline" }}>
+                privacy
+              </a>
+              .
+            </>
+          )}
         </p>
       </div>
     </section>

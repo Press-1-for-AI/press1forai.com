@@ -1,20 +1,28 @@
 import { BG, INK, IRIS, LIME, PINK, SUN, box } from "./constants";
 
 const CARDS: { t: string; c: string; d: string }[] = [
+  // Was t: "confuse the algorithm", d: "anonyme feeds big tech just enough
+  // noise to blur who you really are. you stay you; their dossier gets
+  // amnesia." (an efficacy claim with no proof on the site). OWNER: restore
+  // once you can show what Anonyme does.
   {
-    t: "confuse the algorithm",
+    t: "privacy, first",
     c: PINK,
-    d: "anonyme feeds big tech just enough noise to blur who you really are. you stay you; their dossier gets amnesia.",
+    d: "anonyme is our privacy tool for people who are tired of big tech building a file on them. ask us what it does today.",
   },
   {
     t: "monetize your own data",
     c: LIME,
-    d: "mineme (coming soon) lets you pick exactly what you'll expose for AI training — and get paid for it. your data, your call, your cut.",
+    // Was "lets you pick exactly what you'll expose for AI training — and get
+    // paid for it. your data, your call, your cut." (written as if built).
+    d: "mineme (coming soon, not built yet) is our plan for letting you choose what you'd share for AI training, and get a cut if you do.",
   },
   {
     t: "consent, on your terms",
     c: IRIS,
-    d: 'granular toggles for what leaves your device and what stays. no dark patterns, no shady defaults, no "agree to continue."',
+    // Was "granular toggles for what leaves your device and what stays."
+    // (a feature that does not exist yet).
+    d: 'what we design for: clear choices about what leaves your device and what stays. no dark patterns, no shady defaults, no "agree to continue."',
   },
   {
     t: "always, opt-in",
@@ -53,8 +61,12 @@ export default function ShieldSection() {
           margin: 0,
           fontWeight: 700,
           letterSpacing: "-0.04em",
-          lineHeight: 0.95,
+          // Was 0.95: the white box behind "double-edged" covered the tail of
+          // the "y" above it (white on white), so the line read "uour data".
+          // 1.2 keeps the box clear of the line above at 320-1280 px.
+          lineHeight: 1.2,
           color: INK,
+          overflowWrap: "anywhere", // WCAG 1.4.12 (see Hero.tsx)
         }}
       >
         your data is a{" "}
@@ -74,13 +86,13 @@ export default function ShieldSection() {
         }}
       >
         big tech&apos;s been eating it for free. we think you should either keep
-        it, or get paid for it — your choice. here&apos;s how we tilt the table
+        it, or get a cut when you share it — your choice. here&apos;s how we tilt the table
         back.
       </p>
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))",
           gap: 24,
           marginTop: 60,
         }}

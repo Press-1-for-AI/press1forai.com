@@ -1,10 +1,15 @@
 "use client";
 
 import { play } from "@/lib/sounds";
+import { jumpTo } from "./jump";
 import { BG, INK, IRIS, LIME, PINK, SUN, box } from "./constants";
+import { COUNTS, countWord } from "./apps-data";
 
 const STATS: { n: string; l: string; c: string }[] = [
-  { n: "3", l: "apps shipped", c: PINK },
+  // Was "3 apps shipped". Counted from the app list (apps-data.ts), so it
+  // always matches the badges on the cards. OWNER: put back a shipped count
+  // once confirmed.
+  { n: `${COUNTS.live}·${COUNTS.beta}·${COUNTS.soon}`, l: "live · beta · coming soon", c: PINK },
   { n: "0", l: "dark patterns", c: LIME },
   { n: "∞", l: "vibes", c: IRIS },
   { n: "24/7", l: "mild paranoia", c: SUN },
@@ -21,7 +26,7 @@ export default function Hero() {
     >
       <div
         aria-hidden
-        className="d2-spin-cw"
+        className="d2-spin-cw d2-shape"
         style={{
           position: "absolute",
           top: 80,
@@ -34,7 +39,7 @@ export default function Hero() {
       />
       <div
         aria-hidden
-        className="d2-bob"
+        className="d2-bob d2-shape"
         style={{
           position: "absolute",
           top: 120,
@@ -50,7 +55,7 @@ export default function Hero() {
       />
       <div
         aria-hidden
-        className="d2-spin-ccw"
+        className="d2-spin-ccw d2-shape"
         style={{
           position: "absolute",
           top: 40,
@@ -90,6 +95,9 @@ export default function Hero() {
           color: INK,
           letterSpacing: "-0.04em",
           position: "relative",
+          // WCAG 1.4.12: with wider letter spacing a single big word can be
+          // wider than a small phone; let it break instead of scrolling sideways.
+          overflowWrap: "anywhere",
         }}
       >
         AI that&apos;s
@@ -98,7 +106,10 @@ export default function Hero() {
           style={{
             background: PINK,
             color: BG,
-            padding: "0 12px",
+            // Bottom padding: with the headline's tight line height the tail of
+            // the "y" hung below the pink box, dark on the dark page, so the word
+            // read "actuallu". The box now covers it.
+            padding: "0 12px 0.18em",
             display: "inline-block",
             transform: "rotate(-1deg)",
           }}
@@ -120,8 +131,9 @@ export default function Hero() {
           position: "relative",
         }}
       >
-        We build software that thinks faster than your group chat, and a
-        security layer that&apos;s smarter than your crypto-bro cousin. Also:
+        We make small AI apps: a privacy tool, a prompt-injection training
+        game, and {countWord(COUNTS.soon)} more on the way. We build software that thinks faster
+        than your group chat. Also:
         you&apos;re probably missing out. Just saying.
       </p>
 
@@ -134,16 +146,16 @@ export default function Hero() {
           position: "relative",
         }}
       >
-        <button
-          type="button"
-          onClick={() => {
+        <a
+          href="#d2-apps"
+          onClick={(e) => {
             play("boom");
-            document
-              .getElementById("d2-apps")
-              ?.scrollIntoView({ behavior: "smooth" });
+            jumpTo(e, "d2-apps");
           }}
           style={{
             ...box(PINK),
+            display: "inline-block",
+            textDecoration: "none",
             color: INK,
             padding: "18px 32px",
             fontWeight: 700,
@@ -163,16 +175,16 @@ export default function Hero() {
           }}
         >
           → show me the goods
-        </button>
-        <button
-          type="button"
-          onClick={() => {
+        </a>
+        <a
+          href="#d2-call"
+          onClick={(e) => {
             play("click");
-            document
-              .getElementById("d2-call")
-              ?.scrollIntoView({ behavior: "smooth" });
+            jumpTo(e, "d2-call");
           }}
           style={{
+            display: "inline-block",
+            textDecoration: "none",
             background: LIME,
             border: `2px solid ${INK}`,
             color: BG,
@@ -184,15 +196,15 @@ export default function Hero() {
             boxShadow: `8px 8px 0 ${INK}`,
           }}
         >
-          book a demo ⚡
-        </button>
+          get in touch ⚡
+        </a>
       </div>
 
       <div
         style={{
           marginTop: 80,
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))",
           gap: 16,
           position: "relative",
         }}

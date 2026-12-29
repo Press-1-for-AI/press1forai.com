@@ -2,6 +2,7 @@
 
 import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import { play } from "@/lib/sounds";
+import { useEffect, useRef } from "react";
 
 const ENDPOINT = "https://formspree.io/f/xyklondq";
 
@@ -51,6 +52,35 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
   const toggleInterest = (id: string) =>
     setInterests((x) => ({ ...x, [id]: !x[id] }));
 
+  // "ask about <app> →" on an app card announces the app (AppsSection), so
+  // the form arrives with that app already picked (or "Other" for apps not in
+  // the list) and the message box starts with "About <app>: ". It only adds a
+  // pick, never removes one, and never changes text the visitor typed: the
+  // start is replaced only while the box still holds exactly the start we
+  // wrote. Without JavaScript the link still jumps here and nothing is filled.
+  const autoStart = useRef("");
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const app = (e as CustomEvent<string>).detail;
+      const hit = INTERESTS.find((i) => i.label === app);
+      setInterests((x) => ({ ...x, [hit ? hit.id : "other"]: true }));
+      const start = `About ${app}: `;
+      // React runs the updater later, so it gets the start written before
+      // this click, not the ref (which already holds the new one by then).
+      const before = autoStart.current;
+      autoStart.current = start;
+      setMsg((m) => (m === "" || m === before ? start : m));
+    };
+    window.addEventListener("p1:ask-about", onAsk);
+    return () => window.removeEventListener("p1:ask-about", onAsk);
+  }, []);
+
+  // The thank-you replaces the form, so focus moves to it once, when it appears.
+  const sentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (sent) sentRef.current?.focus();
+  }, [sent]);
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
@@ -78,9 +108,9 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
       play("chime");
       setSent(true);
     } catch {
-      setError(
-        "Couldn't send. Try again in a moment or email us directly.",
-      );
+      // Was "...or email us directly." with no address anywhere on the site.
+      // OWNER: add a contact address here if you want one shown.
+      setError("Couldn't send. Please try again in a moment.");
     } finally {
       setBusy(false);
     }
@@ -105,12 +135,17 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
     padding: "12px 14px",
     fontSize: 14,
     fontFamily: t.font,
-    outline: "none",
+    // No outline: "none" here: the focus ring in globals.css must show.
   };
 
   if (sent) {
     return (
       <div
+        // Focus moves here and screen readers announce it, because the form
+        // the visitor was in has just been replaced by this message.
+        role="status"
+        tabIndex={-1}
+        ref={sentRef}
         style={{
           padding: 28,
           border: `1.5px solid ${t.accent}`,
@@ -122,11 +157,13 @@ export default function ContactForm({ theme }: { theme: FormTheme }) {
       >
         <div style={{ fontSize: 32, marginBottom: 10 }}>📞</div>
         <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>
-          Got it. We&apos;ll ring back.
+          Got it. We&apos;ll get back to you by email.
         </div>
+        {/* Was "We'll ring back. Usually within one business day.": the form
+            asks for no phone number, and nobody has agreed to a reply time.
+            OWNER: add a reply time here once the person answering agrees. */}
         <div style={{ color: t.fgDim, fontSize: 14 }}>
-          Usually within one business day. Check your spam if you don&apos;t
-          hear from us.
+          Check your spam folder if you don&apos;t hear from us.
         </div>
       </div>
     );

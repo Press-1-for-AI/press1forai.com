@@ -10,6 +10,72 @@ body {
   box-sizing: border-box;
 }
 
+/* Keyboard users must see where they are. Two colors: white ring + dark
+   halo, visible on the black, yellow and lime areas. The halo keeps
+   !important because some buttons and links set an inline box-shadow
+   (their offset "sticker" shadow); no control sets an inline outline.
+   Never set outline: none inline on a control: the outline here has no
+   !important, so the ring would vanish (the smoke test checks every
+   control's ring on the home page and the 404 page). */
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #0f0f0f !important;
+}
+
+/* "Skip to content" link: hidden until a keyboard user tabs to it. */
+.d2-skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 1000;
+  background: #c6ff3d;
+  color: #0f0f0f;
+  padding: 10px 16px;
+  font-weight: 700;
+  border: 2px solid #0f0f0f;
+  text-decoration: none;
+}
+.d2-skip:focus {
+  top: 12px;
+}
+
+/* On phones the floating shapes sat under the headline (white text on
+   yellow). Fade them so the words stay readable. */
+@media (max-width: 640px) {
+  .d2-shape {
+    opacity: 0.3;
+  }
+}
+
+/* WCAG 2.2.2: moving content that lasts more than 5 seconds needs a pause
+   control. The hero shapes are decoration, so they move for under 5 seconds
+   and then rest. Required by WCAG 2.2.2 (moving content over 5 s needs a way
+   to stop it): remove this only if a pause control that covers the shapes
+   is added first. The smoke test checks the shapes are still after 6 s. */
+.d2-shape.d2-bob {
+  animation-iteration-count: 1;
+}
+.d2-shape.d2-spin-cw,
+.d2-shape.d2-spin-ccw {
+  animation-iteration-count: 0.4;
+  animation-fill-mode: forwards;
+}
+
+/* The floating sound button sits at the bottom of the screen. On phones, keep
+   page content and any focused control clear of it (WCAG 2.4.11). */
+@media (max-width: 640px) {
+  html {
+    scroll-padding-bottom: 88px;
+  }
+  body {
+    padding-bottom: 72px;
+  }
+}
+
 @keyframes d2-marq {
   0% {
     transform: translateX(0);

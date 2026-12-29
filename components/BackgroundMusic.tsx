@@ -16,13 +16,23 @@ export default function BackgroundMusic() {
     audio.volume = VOLUME;
     audio.muted = isMuted();
 
+    // The element gets its src only when the music should play. WebKit
+    // (Safari's engine) still requests a file named in src even with
+    // preload="none", so naming it up front downloads it while muted.
+    const play = () => {
+      if (!audio.getAttribute("src")) audio.src = SRC;
+      return audio.play();
+    };
+
     // Browsers permit muted autoplay on most pages, but iOS Safari and a few
     // hardened policies still require a user gesture even for muted media —
     // fall back to starting on first click.
     let gestureCleanup: (() => void) | null = null;
-    audio.play().catch(() => {
+    // Sound is off by default: don't fetch or start the 2.6 MB track until the
+    // visitor turns sound on (the subscription below starts it then).
+    if (!isMuted()) play().catch(() => {
       const onGesture = () => {
-        audio.play().catch(() => {});
+        play().catch(() => {});
         gestureCleanup?.();
       };
       document.addEventListener("click", onGesture, { once: true });
@@ -38,7 +48,7 @@ export default function BackgroundMusic() {
     const unsub = subscribeMuted((m) => {
       audio.muted = m;
       if (!m && audio.paused) {
-        audio.play().catch(() => {});
+        play().catch(() => {});
       }
     });
 
@@ -52,8 +62,7 @@ export default function BackgroundMusic() {
   return (
     <audio
       ref={audioRef}
-      src={SRC}
-      preload="metadata"
+      preload="none"
       loop
       // Render muted on the server so SSR markup matches the initial client
       // state; the effect syncs to the persisted preference after hydration.

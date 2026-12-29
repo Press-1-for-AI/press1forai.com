@@ -1,0 +1,179 @@
+# Build, type-check and click-through test on every pull request and on main,
+# plus a weekly click-through of the live site. Nothing here deploys, and the
+# form is never submitted for real (the smoke test intercepts Formspree; the
+# live run skips the form with --no-form).
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # Mondays 14:00 UTC (08:00 Central in winter): live click-through.
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Explicit bash = "bash --noprofile --norc -eo pipefail {0}" (GitHub docs), so a
+# failing smoke test piped into tee still fails the step. The unspecified
+# default ("bash -e {0}") has no pipefail and would show green.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  # The event is part of the group, and scheduled runs are never cancelled,
+  # so a push to main at 14:00 on a Monday cannot cancel the live check.
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+env:
+  # The smoke test's only extra dependency, pinned to an exact version.
+  PLAYWRIGHT_VERSION: "1.63.0"
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    name: Build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The engines floor and the current LTS; the host's exact version is
+        # not known, so both must build with the postcss override.
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      # Once is enough (the same lockfile on both Node versions).
+      - if: matrix.node == 20
+        run: npm audit --audit-level=high
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  smoke:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    name: Smoke test (local build, Chromium, Firefox, WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm i --no-save "playwright@${PLAYWRIGHT_VERSION}"
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Start the production server
+        run: |
+          NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 node server.js > server.log 2>&1 &
+          echo $! > server.pid
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && exit 0; sleep 1; done
+          cat server.log; exit 1
+      # Each browser run goes ahead even if an earlier one failed, so one
+      # failing check (for example the form-label check while PR #18 is not
+      # merged) does not hide the others. The job still fails.
+      - run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ | tee smoke-chromium.txt
+      - if: ${{ !cancelled() }}
+        run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --firefox | tee smoke-firefox.txt
+      # WebKit is the engine behind Safari, but this is not Safari: the manual
+      # iPhone Safari + VoiceOver pass in RUNBOOK.md is still required.
+      - if: ${{ !cancelled() }}
+        run: node scripts/smoke-test.mjs http://127.0.0.1:3000/ --webkit | tee smoke-webkit.txt
+      # The day the owner fills the four privacy facts must not be the first
+      # time that path runs: build once more with test values (this checkout
+      # only, never committed) and run the same smoke test. Check 1d must
+      # then find /privacy linked, loading with no blank, and in the sitemap.
+      - name: Smoke test with the privacy facts filled (test values while any is empty)
+        if: ${{ !cancelled() }}
+        run: |
+          F=app/privacy/facts.ts
+          if grep -qE '^ *(updated|legalName|email|retention): ""' "$F" || grep -q 'PRIVACY_OWNER_APPROVED = false' "$F"; then
+            kill "$(cat server.pid)"
+            for i in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:3000/ || break; sleep 0.5; done
+            # Only empty fields get a test value; real values the owner wrote stay.
+            sed -i -E -e 's/^( *updated): ""/\1: "TEST DATE"/' -e 's/^( *legalName): ""/\1: "TEST LLC"/' \
+                      -e 's/^( *email): ""/\1: "privacy-test@example.com"/' -e 's/^( *retention): ""/\1: "TEST months"/' "$F"
+            sed -i 's/PRIVACY_OWNER_APPROVED = false/PRIVACY_OWNER_APPROVED = true/' "$F"
+            if grep -qE '^ *(updated|legalName|email|retention): ""' "$F"; then echo "a privacy fact is still empty"; exit 1; fi
+            grep -q 'PRIVACY_OWNER_APPROVED = true' "$F" || { echo "approval flag not set in the test copy"; exit 1; }
+            npm run build
+            NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 node server.js > server-filled.log 2>&1 &
+            for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
+          fi
+          # Filled and approved (test values here, or the owner's real ones): the
+          # page must be linked and in the sitemap, and the whole run must pass.
+          set +e; node scripts/smoke-test.mjs http://127.0.0.1:3000/ > smoke-privacy-filled.txt; rc=$?; set -e
+          cat smoke-privacy-filled.txt
+          grep -q "^PASS privacy page linked" smoke-privacy-filled.txt
+          exit "$rc"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smoke-results
+          path: |
+            smoke-*.txt
+            server*.log
+
+  live:
+    # Weekly (and on demand): the click-through against the live site. This is
+    # the check that would have caught the dead app buttons. A failed run is
+    # the alert: the alert-webmaster job below emails webmaster@. GitHub also
+    # emails whoever last edited the cron line (see RUNBOOK.md "Weekly
+    # click-through").
+    # On the schedule only once the repository variable P1_LIVE_CHECKS is "on"
+    # (set right after the first deploy of this change, RUNBOOK.md), so it is
+    # not red every Monday before anything is live. On demand at any time.
+    if: (github.event_name == 'schedule' && vars.P1_LIVE_CHECKS == 'on') || github.event_name == 'workflow_dispatch'
+    name: Live click-through (press1forai.com, no form)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save "playwright@${PLAYWRIGHT_VERSION}"
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/smoke-test.mjs https://press1forai.com/ --no-form | tee smoke-live.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smoke-live
+          path: smoke-live.txt
+
+  # Emails webmaster@ when a job above fails outside a pull request (after a
+  # merge to main, or on the schedule). IT alerts go to webmaster@, never the
+  # owner's inbox. Needs the ALERT_RESEND_KEY secret (a send-only Resend key);
+  # without it, or if the send fails, this job fails loudly. GitHub's own
+  # failure email still goes to whoever triggered the run or last edited the
+  # cron line; that is a setting on that GitHub account, not in this file.
+  alert-webmaster:
+    needs: [build, smoke, live]
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Email webmaster@
+        env:
+          ALERT_RESEND_KEY: ${{ secrets.ALERT_RESEND_KEY }}
+          ALERT_TO: ${{ vars.ALERT_TO }}
+          ALERT_FROM: ${{ vars.ALERT_FROM }}
+        run: bash .github/scripts/alert-webmaster.sh
