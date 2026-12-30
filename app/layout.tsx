@@ -74,6 +74,13 @@ export default async function RootLayout({
         {children}
         <BackgroundMusic />
         <AudioToggle theme="neon" position="bottom-right" />
+        {/* Cloudflare Web Analytics: free, cookieless visit counter (Dr. Kim's yes 02:14Z Dec 30 2026). */}
+        <script
+          nonce={nonce}
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "cd23f525448b47c4bee3b2b61801a03b"}'
+        />
       </body>
     </html>
   );

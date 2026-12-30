@@ -22,7 +22,7 @@ export function middleware(request: NextRequest) {
     "font-src 'self'",
     "img-src 'self' data: blob:",
     "media-src 'self'",
-    "connect-src 'self' https://formspree.io",
+    "connect-src 'self' https://formspree.io https://cloudflareinsights.com",
     "form-action 'self' https://formspree.io",
     "object-src 'none'",
     "frame-ancestors 'none'",
