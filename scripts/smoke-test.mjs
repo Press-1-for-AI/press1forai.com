@@ -33,8 +33,12 @@ let mp3 = 0;
 page.on("request", (r) => r.url().endsWith(".mp3") && mp3++);
 const errors = [];
 // Page errors and CSP reports from every page the test opens count.
+// One exception, off the live site only: the Cloudflare visit counter's report is refused by
+// Cloudflare for any host but press1forai.com (WebKit logs that as a page error). On the live site it still counts.
+const offLive = new URL(url).hostname !== "press1forai.com";
+const counterRefused = (t) => offLive && /cloudflareinsights\.com\/cdn-cgi\/rum/.test(t) && /access control/i.test(t);
 const watch = (pg) => {
-  pg.on("pageerror", (e) => errors.push(String(e)));
+  pg.on("pageerror", (e) => counterRefused(String(e)) || errors.push(String(e)));
   pg.on("console", (m) => /content.security.policy/i.test(m.text()) && errors.push(m.text()));
   return pg;
 };
